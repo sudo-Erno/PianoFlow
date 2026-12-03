@@ -1,0 +1,159 @@
+# Compose para DESARROLLO/POC con datos sinteticos. No es la arquitectura productiva.
+# Requiere un archivo .env (no commiteado) con POSTGRES_PASSWORD; ver docs/runbook-linux.md.
+name: pianoflow
+
+x-backend-env: &backend-env
+  PIANOFLOW_ENV: development
+  PIANOFLOW_DEV_AUTH: "true"        # SOLO POC: auth simulada (ADR-0005). Nunca en entornos compartidos.
+  PIANOFLOW_JOB_BACKEND: rq
+  PIANOFLOW_STORAGE_DIR: /data/storage
+  PIANOFLOW_RECIPES_DIR: /recipes
+  DATABASE_URL: postgresql+psycopg://pianoflow_app:${PIANOFLOW_DB_APP_PASSWORD:?definir PIANOFLOW_DB_APP_PASSWORD en .env}@db:5432/pianoflow
+  REDIS_URL: redis://:${REDIS_PASSWORD:?definir REDIS_PASSWORD en .env}@redis:6379/0
+  TMPDIR: /data/tmp                 # temporales de multipart en disco (no RAM)
+  PIANOFLOW_JOB_TIMEOUT_S: ${PIANOFLOW_JOB_TIMEOUT_S:-600}
+  PIANOFLOW_MAX_UPLOAD_MB: ${PIANOFLOW_MAX_UPLOAD_MB:-20}
+
+x-backend-common: &backend-common
+  build: ./backend
+  image: pianoflow-backend:dev
+  restart: unless-stopped
+  environment: *backend-env
+  volumes:
+    - storage:/data/storage
+    - uptmp:/data/tmp
+    - ./recipes/examples:/recipes:ro
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: ["/tmp:size=64m"]
+  networks: [backnet]
+
+services:
+  db:
+    image: postgres:16.6-alpine@sha256:1d04b9ba1d4996401f2552b51beda8187f175c0645c091e4781134fc9c9a3eef
+    restart: unless-stopped
+    environment:
+      # Superuser: solo para inicializar el volumen (initdb crea los roles migrator/app). La app nunca lo usa.
+      POSTGRES_USER: pianoflow_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: pianoflow
+      PIANOFLOW_DB_MIGRATOR_PASSWORD: ${PIANOFLOW_DB_MIGRATOR_PASSWORD:?definir PIANOFLOW_DB_MIGRATOR_PASSWORD en .env}
+      PIANOFLOW_DB_APP_PASSWORD: ${PIANOFLOW_DB_APP_PASSWORD:?definir PIANOFLOW_DB_APP_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    networks: [backnet]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pianoflow_admin -d pianoflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 512M}
+
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    command: ["sh", "-c", "exec redis-server --save '' --appendonly no --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?definir REDIS_PASSWORD en .env}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    user: redis
+    networks: [backnet]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 128M}
+
+  migrate:
+    # One-shot: migraciones con el rol dueño (no superuser). Revisar migraciones destructivas antes de aplicarlas.
+    <<: *backend-common
+    restart: "no"
+    environment:
+      <<: *backend-env
+      DATABASE_URL: postgresql+psycopg://pianoflow_migrator:${PIANOFLOW_DB_MIGRATOR_PASSWORD:?definir PIANOFLOW_DB_MIGRATOR_PASSWORD en .env}@db:5432/pianoflow
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db: {condition: service_healthy}
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 256M}
+
+  api:
+    <<: *backend-common
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    networks: [frontnet, backnet]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 512M}
+
+  worker:
+    <<: *backend-common
+    # TODO(backend): nombre de cola no documentado; se asume "default" (RQ). Validar con app.workers.queue.
+    command: ["sh", "-c", "exec rq worker --url \"$$REDIS_URL\" default"]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,redis; redis.Redis.from_url(os.environ['REDIS_URL']).ping()"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 1G}
+
+  purge:
+    # Retencion/limpieza periodica (ADR-0006).
+    <<: *backend-common
+    command: ["python", "-m", "app.workers.purge", "--every", "3600"]
+    depends_on:
+      api: {condition: service_healthy}
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 256M}
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_DEV_USER: ${VITE_DEV_USER:-op_demo}   # solo POC
+        VITE_DEV_AUTH: "true"                      # solo POC; en builds productivos queda false y el header no se compila
+    image: pianoflow-web:dev
+    restart: unless-stopped
+    networks: [frontnet]
+    depends_on:
+      api: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"   # unico puerto publicado, solo loopback
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 128M}
+
+networks:
+  frontnet: {}
+  backnet:
+    internal: true   # sin salida a internet; web no esta en esta red
+
+volumes:
+  pgdata:
+  storage:
+  uptmp:

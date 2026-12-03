@@ -1,0 +1,278 @@
+{
+  "schema_version": "1.0",
+  "recipe_id": "demo_consolidado",
+  "version": 1,
+  "display_name": "Estadísticas de préstamos consolidadas (demo)",
+  "description": "Apila varios archivos de ventas, los cruza con turnos y sucursales y resume por región y canal. Datos ficticios.",
+  "sector": "demo_comercial",
+  "functional_validation": {
+    "status": "pending",
+    "note": "PENDIENTE_VALIDACIÓN_FUNCIONAL: columnas, claves de cruce, cardinalidades y agregación son ficticias y no representan reglas de Banco Piano."
+  },
+  "numeric": {
+    "rounding": "half_up"
+  },
+  "limits": {
+    "max_rows": 50000
+  },
+  "inputs": [
+    {
+      "id": "ventas",
+      "label": "Ventas (archivo de ejemplo)",
+      "help": "Exportaciones de ventas (podés cargar varios archivos con la misma estructura). Cada uno debe tener una hoja llamada «Ventas» con los títulos en la fila 1.",
+      "example_filename": "ventas_demo_2026-11-30.xlsx",
+      "required": true,
+      "formats": [
+        "xlsx"
+      ],
+      "sheet": "Ventas",
+      "header_row": 1,
+      "period_column": "fecha",
+      "columns": [
+        {
+          "name": "operacion_id",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "trim",
+            "upper"
+          ]
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "required": true,
+          "allow_null": false,
+          "date_formats": [
+            "%d/%m/%Y",
+            "%Y-%m-%d"
+          ]
+        },
+        {
+          "name": "sucursal",
+          "type": "string",
+          "required": true,
+          "normalize": [
+            "trim",
+            "collapse_whitespace",
+            "upper"
+          ]
+        },
+        {
+          "name": "importe",
+          "type": "decimal",
+          "scale": 2,
+          "decimal_separator": ",",
+          "thousands_separator": ".",
+          "required": true,
+          "allow_null": false
+        }
+      ],
+      "multiple": {
+        "max_files": 10,
+        "source_column": "archivo_origen"
+      }
+    },
+    {
+      "id": "turnos",
+      "label": "Turnos (archivo de ejemplo)",
+      "help": "Exportación de turnos del día. Debe tener una hoja llamada «Turnos» con los títulos en la fila 1.",
+      "example_filename": "turnos_demo_2026-11-30.xlsx",
+      "required": true,
+      "formats": [
+        "xlsx"
+      ],
+      "sheet": "Turnos",
+      "header_row": 1,
+      "columns": [
+        {
+          "name": "operacion_id",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "trim",
+            "upper"
+          ]
+        },
+        {
+          "name": "canal",
+          "type": "string",
+          "required": true,
+          "normalize": [
+            "trim",
+            "collapse_whitespace",
+            "upper"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sucursales",
+      "label": "Sucursales (archivo de ejemplo)",
+      "help": "Listado de sucursales con su región. Debe tener una hoja llamada «Sucursales» con los títulos en la fila 1.",
+      "example_filename": "sucursales_demo.xlsx",
+      "required": true,
+      "formats": [
+        "xlsx"
+      ],
+      "sheet": "Sucursales",
+      "header_row": 1,
+      "columns": [
+        {
+          "name": "sucursal",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "trim",
+            "collapse_whitespace",
+            "upper"
+          ]
+        },
+        {
+          "name": "region",
+          "type": "string",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "rel_turnos",
+      "label": "Cruce con turnos",
+      "op": "join",
+      "description": "Asocia cada venta con su turno (demo).",
+      "left": "ventas",
+      "right": "turnos",
+      "on": [
+        "operacion_id"
+      ],
+      "how": "left",
+      "cardinality": "N:1",
+      "on_unmatched": "report",
+      "on_duplicate_key": "report",
+      "right_columns": [
+        "canal"
+      ]
+    },
+    {
+      "id": "rel_sucursales",
+      "label": "Cruce con sucursales",
+      "op": "join",
+      "description": "Asocia cada venta con la región de su sucursal (demo).",
+      "left": "rel_turnos",
+      "right": "sucursales",
+      "on": [
+        "sucursal"
+      ],
+      "how": "left",
+      "cardinality": "N:1",
+      "on_unmatched": "report",
+      "on_duplicate_key": "report",
+      "right_columns": [
+        "region"
+      ]
+    },
+    {
+      "id": "resumen",
+      "label": "Resumen por región y canal",
+      "op": "aggregate",
+      "input": "rel_sucursales",
+      "group_by": [
+        "region",
+        "canal"
+      ],
+      "measures": [
+        {
+          "fn": "count",
+          "as": "cantidad_operaciones"
+        },
+        {
+          "fn": "sum",
+          "field": "importe",
+          "as": "importe_total"
+        }
+      ]
+    }
+  ],
+  "outputs": {
+    "file_basename": "estadisticas_consolidadas_demo",
+    "null_label": "Sin dato",
+    "sheets": [
+      {
+        "dataset": "resumen",
+        "sheet_name": "Resumen por región",
+        "columns": [
+          {
+            "source": "region",
+            "header": "Región"
+          },
+          {
+            "source": "canal",
+            "header": "Canal"
+          },
+          {
+            "source": "cantidad_operaciones",
+            "header": "Cantidad de operaciones",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "importe_total",
+            "header": "Importe total",
+            "number_format": "#,##0.00"
+          }
+        ]
+      },
+      {
+        "dataset": "rel_sucursales",
+        "sheet_name": "Detalle de operaciones",
+        "columns": [
+          {
+            "source": "operacion_id",
+            "header": "Operación",
+            "number_format": "@"
+          },
+          {
+            "source": "fecha",
+            "header": "Fecha",
+            "number_format": "dd/mm/yyyy"
+          },
+          {
+            "source": "sucursal",
+            "header": "Sucursal"
+          },
+          {
+            "source": "region",
+            "header": "Región"
+          },
+          {
+            "source": "canal",
+            "header": "Canal"
+          },
+          {
+            "source": "importe",
+            "header": "Importe",
+            "number_format": "#,##0.00"
+          },
+          {
+            "source": "archivo_origen",
+            "header": "Archivo de origen"
+          }
+        ],
+        "sort_by": [
+          "operacion_id"
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "processed_input": "ventas",
+    "match_steps": [
+      "rel_turnos",
+      "rel_sucursales"
+    ]
+  }
+}

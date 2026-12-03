@@ -1,0 +1,256 @@
+{
+  "schema_version": "1.0",
+  "recipe_id": "demo_prestamos",
+  "version": 1,
+  "display_name": "Estadísticas de préstamos (demo)",
+  "description": "Cruza ventas con turnos y resume importes por sucursal y canal. Usa datos ficticios.",
+  "sector": "demo_comercial",
+  "functional_validation": {
+    "status": "pending",
+    "note": "PENDIENTE_VALIDACIÓN_FUNCIONAL: columnas, clave de cruce, cardinalidad y agregación son ficticias y no representan reglas de Banco Piano."
+  },
+  "numeric": {
+    "rounding": "half_up"
+  },
+  "limits": {
+    "max_rows": 50000
+  },
+  "inputs": [
+    {
+      "id": "ventas",
+      "label": "Ventas (archivo de ejemplo)",
+      "help": "Exportación de ventas del día. Debe tener una hoja llamada «Ventas» con los títulos en la fila 1.",
+      "example_filename": "ventas_demo_2026-11-30.xlsx",
+      "required": true,
+      "formats": [
+        "xlsx"
+      ],
+      "sheet": "Ventas",
+      "header_row": 1,
+      "period_column": "fecha",
+      "columns": [
+        {
+          "name": "operacion_id",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "trim",
+            "upper"
+          ]
+        },
+        {
+          "name": "fecha",
+          "type": "date",
+          "required": true,
+          "allow_null": false,
+          "date_formats": [
+            "%d/%m/%Y",
+            "%Y-%m-%d"
+          ]
+        },
+        {
+          "name": "sucursal",
+          "type": "string",
+          "required": true,
+          "normalize": [
+            "trim",
+            "collapse_whitespace",
+            "upper"
+          ]
+        },
+        {
+          "name": "importe",
+          "type": "decimal",
+          "scale": 2,
+          "decimal_separator": ",",
+          "thousands_separator": ".",
+          "required": true,
+          "allow_null": false
+        }
+      ]
+    },
+    {
+      "id": "turnos",
+      "label": "Turnos (archivo de ejemplo)",
+      "help": "Exportación de turnos del día. Debe tener una hoja llamada «Turnos» con los títulos en la fila 1.",
+      "example_filename": "turnos_demo_2026-11-30.xlsx",
+      "required": true,
+      "formats": [
+        "xlsx"
+      ],
+      "sheet": "Turnos",
+      "header_row": 1,
+      "columns": [
+        {
+          "name": "operacion_id",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "trim",
+            "upper"
+          ]
+        },
+        {
+          "name": "canal",
+          "type": "string",
+          "required": true,
+          "normalize": [
+            "trim",
+            "collapse_whitespace",
+            "upper"
+          ]
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "relacion",
+      "op": "join",
+      "description": "Asocia cada venta con su turno (demo).",
+      "left": "ventas",
+      "right": "turnos",
+      "on": [
+        "operacion_id"
+      ],
+      "how": "left",
+      "cardinality": "N:1",
+      "on_unmatched": "report",
+      "on_duplicate_key": "report",
+      "right_columns": [
+        "canal"
+      ]
+    },
+    {
+      "id": "resumen",
+      "op": "aggregate",
+      "input": "relacion",
+      "group_by": [
+        "sucursal",
+        "canal"
+      ],
+      "measures": [
+        {
+          "fn": "count",
+          "as": "cantidad_operaciones"
+        },
+        {
+          "fn": "sum",
+          "field": "importe",
+          "as": "importe_total"
+        }
+      ]
+    },
+    {
+      "id": "resumen_con_promedio",
+      "op": "calculate",
+      "input": "resumen",
+      "column": "importe_promedio",
+      "type": "decimal",
+      "scale": 2,
+      "expr": {
+        "op": "round",
+        "decimals": 2,
+        "args": [
+          {
+            "op": "div",
+            "args": [
+              {
+                "column": "importe_total"
+              },
+              {
+                "column": "cantidad_operaciones"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "control_totales",
+      "op": "validate",
+      "input": "resumen_con_promedio",
+      "description": "El total del resumen debe coincidir con el total de ventas cargadas.",
+      "severity": "blocking",
+      "rules": [
+        {
+          "rule": "sum_equals",
+          "column": "importe_total",
+          "other_dataset": "ventas",
+          "other_column": "importe",
+          "tolerance": "0"
+        }
+      ]
+    }
+  ],
+  "outputs": {
+    "file_basename": "estadisticas_prestamos_demo",
+    "null_label": "Sin dato",
+    "sheets": [
+      {
+        "dataset": "control_totales",
+        "sheet_name": "Resumen por sucursal",
+        "columns": [
+          {
+            "source": "sucursal",
+            "header": "Sucursal"
+          },
+          {
+            "source": "canal",
+            "header": "Canal"
+          },
+          {
+            "source": "cantidad_operaciones",
+            "header": "Cantidad de operaciones",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "importe_total",
+            "header": "Importe total",
+            "number_format": "#,##0.00"
+          },
+          {
+            "source": "importe_promedio",
+            "header": "Importe promedio",
+            "number_format": "#,##0.00"
+          }
+        ]
+      },
+      {
+        "dataset": "relacion",
+        "sheet_name": "Detalle de operaciones",
+        "columns": [
+          {
+            "source": "operacion_id",
+            "header": "Operación",
+            "number_format": "@"
+          },
+          {
+            "source": "fecha",
+            "header": "Fecha",
+            "number_format": "dd/mm/yyyy"
+          },
+          {
+            "source": "sucursal",
+            "header": "Sucursal"
+          },
+          {
+            "source": "canal",
+            "header": "Canal"
+          },
+          {
+            "source": "importe",
+            "header": "Importe",
+            "number_format": "#,##0.00"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "processed_input": "ventas",
+    "match_step": "relacion"
+  }
+}

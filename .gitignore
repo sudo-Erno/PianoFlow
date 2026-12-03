@@ -1,0 +1,30 @@
+# Secretos y entorno
+.env
+*.env
+.env.*
+!.env.example
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+# Datos locales
+data/storage/
+var/
+*.db
+*.sqlite3
+var/
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/
+
+# Portable Windows build/cache
+.build/

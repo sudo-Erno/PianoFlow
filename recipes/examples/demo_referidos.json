@@ -1,0 +1,203 @@
+{
+  "schema_version": "1.0",
+  "recipe_id": "demo_referidos",
+  "version": 1,
+  "display_name": "Programa Referidos (demo)",
+  "description": "Detecta referidos duplicados y verifica si tienen alta confirmada. Usa datos ficticios.",
+  "sector": "demo_comercial",
+  "functional_validation": {
+    "status": "pending",
+    "note": "PENDIENTE_VALIDACIÓN_FUNCIONAL: fuentes, clave y política de duplicados ficticias."
+  },
+  "numeric": {
+    "rounding": "half_up"
+  },
+  "inputs": [
+    {
+      "id": "referidos",
+      "label": "Registro de referidos (ejemplo)",
+      "help": "Hoja «Referidos», títulos en la fila 2.",
+      "required": true,
+      "formats": [
+        "xlsx"
+      ],
+      "sheet": "Referidos",
+      "header_row": 2,
+      "period_column": "fecha_registro",
+      "columns": [
+        {
+          "name": "registro_id",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "trim"
+          ]
+        },
+        {
+          "name": "documento_ficticio",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "digits_only",
+            "strip_leading_zeros"
+          ]
+        },
+        {
+          "name": "fecha_registro",
+          "type": "date",
+          "required": true,
+          "date_formats": [
+            "%d/%m/%Y"
+          ]
+        },
+        {
+          "name": "sucursal",
+          "type": "string",
+          "required": true,
+          "normalize": [
+            "trim",
+            "upper"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "altas",
+      "label": "Altas confirmadas (ejemplo)",
+      "help": "Primera hoja del archivo, títulos en la fila 1.",
+      "required": true,
+      "formats": [
+        "xlsx"
+      ],
+      "sheet": 0,
+      "header_row": 1,
+      "columns": [
+        {
+          "name": "documento_ficticio",
+          "header": "Documento",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "digits_only",
+            "strip_leading_zeros"
+          ]
+        },
+        {
+          "name": "fecha_alta",
+          "header": "Fecha de alta",
+          "type": "date",
+          "required": true,
+          "date_formats": [
+            "%d/%m/%Y",
+            "%Y-%m-%d"
+          ]
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "referidos_unicos",
+      "op": "deduplicate",
+      "input": "referidos",
+      "keys": [
+        "documento_ficticio"
+      ],
+      "keep": "first",
+      "report": "warning"
+    },
+    {
+      "id": "cruce",
+      "op": "join",
+      "left": "referidos_unicos",
+      "right": "altas",
+      "on": [
+        "documento_ficticio"
+      ],
+      "how": "left",
+      "cardinality": "1:1",
+      "on_unmatched": "report",
+      "on_duplicate_key": "report",
+      "right_columns": [
+        "fecha_alta"
+      ]
+    },
+    {
+      "id": "por_sucursal",
+      "op": "aggregate",
+      "input": "cruce",
+      "group_by": [
+        "sucursal"
+      ],
+      "measures": [
+        {
+          "fn": "count",
+          "as": "referidos"
+        },
+        {
+          "fn": "count",
+          "field": "fecha_alta",
+          "as": "con_alta"
+        }
+      ]
+    }
+  ],
+  "outputs": {
+    "file_basename": "referidos_demo",
+    "null_label": "Sin dato",
+    "sheets": [
+      {
+        "dataset": "por_sucursal",
+        "sheet_name": "Resumen",
+        "columns": [
+          {
+            "source": "sucursal",
+            "header": "Sucursal"
+          },
+          {
+            "source": "referidos",
+            "header": "Referidos",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "con_alta",
+            "header": "Con alta confirmada",
+            "number_format": "#,##0"
+          }
+        ]
+      },
+      {
+        "dataset": "cruce",
+        "sheet_name": "Detalle",
+        "columns": [
+          {
+            "source": "registro_id",
+            "header": "Registro",
+            "number_format": "@"
+          },
+          {
+            "source": "sucursal",
+            "header": "Sucursal"
+          },
+          {
+            "source": "fecha_registro",
+            "header": "Fecha de registro",
+            "number_format": "dd/mm/yyyy"
+          },
+          {
+            "source": "fecha_alta",
+            "header": "Fecha de alta",
+            "number_format": "dd/mm/yyyy"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "processed_input": "referidos",
+    "match_step": "cruce"
+  }
+}

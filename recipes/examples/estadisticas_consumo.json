@@ -1,0 +1,1190 @@
+{
+  "schema_version": "1.0",
+  "recipe_id": "estadisticas_consumo",
+  "version": 1,
+  "display_name": "Estadísticas diarias de Consumo",
+  "description": "Cruza Cichero con SAC y arma Ventas por CPJ, Foto Mediodía y Cierre del Día.",
+  "sector": "demo_comercial",
+  "functional_validation": {
+    "status": "pending",
+    "note": "PENDIENTE_VALIDACIÓN_FUNCIONAL: reglas deducidas de una planilla ficticia (Estadisticas_Dummy.xlsx): cruce CUIT=CUIL, CPJ=SUCURSAL de SAC, venta neta = CAP.OTORGADO − IMP.RETENIDO, día = última FEC.ALTA, recursos = usuarios de alta distintos, proyectado y venta diaria con días hábiles de la planilla."
+  },
+  "numeric": {
+    "rounding": "half_up"
+  },
+  "limits": {
+    "max_rows": 50000
+  },
+  "inputs": [
+    {
+      "id": "cichero",
+      "label": "Ventas de Cichero",
+      "help": "Exportación de préstamos de Cichero. Hoja «CICHERO», títulos en la fila 1.",
+      "example_filename": "cichero_2026-11-30.xlsx",
+      "required": true,
+      "formats": [
+        "xlsx"
+      ],
+      "sheet": "CICHERO",
+      "header_row": 1,
+      "period_column": "fec_alta",
+      "columns": [
+        {
+          "name": "cuit",
+          "header": "CUIT",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "trim",
+            "collapse_whitespace"
+          ]
+        },
+        {
+          "name": "fec_alta",
+          "header": "FEC.ALTA",
+          "type": "date",
+          "required": true,
+          "allow_null": false,
+          "date_formats": [
+            "%d/%m/%Y",
+            "%Y-%m-%d"
+          ]
+        },
+        {
+          "name": "cap_otorgado",
+          "header": "CAP.OTORGADO",
+          "type": "decimal",
+          "required": true,
+          "allow_null": false,
+          "decimal_separator": ",",
+          "thousands_separator": ".",
+          "scale": 2
+        },
+        {
+          "name": "imp_retenido",
+          "header": "IMP.RETENIDO",
+          "type": "decimal",
+          "required": true,
+          "allow_null": false,
+          "decimal_separator": ",",
+          "thousands_separator": ".",
+          "scale": 2
+        },
+        {
+          "name": "plazo",
+          "header": "CT.",
+          "type": "integer",
+          "required": true,
+          "allow_null": false
+        },
+        {
+          "name": "tasa_nominal",
+          "header": "TASA NOM.",
+          "type": "decimal",
+          "required": true,
+          "allow_null": false,
+          "decimal_separator": ",",
+          "thousands_separator": ".",
+          "scale": 4
+        },
+        {
+          "name": "canal",
+          "header": "CANAL",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "trim",
+            "collapse_whitespace"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sac",
+      "label": "Turnos de SAC",
+      "help": "Exportación de turnos de SAC. Hoja «SAC», títulos en la fila 1.",
+      "example_filename": "sac_2026-11-30.xlsx",
+      "required": true,
+      "formats": [
+        "xlsx"
+      ],
+      "sheet": "SAC",
+      "header_row": 1,
+      "columns": [
+        {
+          "name": "cuil",
+          "header": "CUIL",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "trim",
+            "collapse_whitespace"
+          ]
+        },
+        {
+          "name": "sucursal_sac",
+          "header": "SUCURSAL",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "trim",
+            "collapse_whitespace"
+          ]
+        },
+        {
+          "name": "usuario_alta",
+          "header": "USUARIO ALTA",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "trim",
+            "collapse_whitespace"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sucursales",
+      "label": "Planilla de sucursales (la completa el operador)",
+      "help": "Una fila por sucursal, en el orden en que deben salir los informes. Hoja «Sucursales». Los días hábiles se repiten en cada fila.",
+      "example_filename": "planilla_sucursales_2026-11.xlsx",
+      "required": true,
+      "formats": [
+        "xlsx"
+      ],
+      "sheet": "Sucursales",
+      "header_row": 1,
+      "columns": [
+        {
+          "name": "sucursal",
+          "header": "Sucursal",
+          "type": "string",
+          "required": true,
+          "allow_null": false,
+          "normalize": [
+            "trim",
+            "collapse_whitespace"
+          ]
+        },
+        {
+          "name": "presupuesto",
+          "header": "Presupuesto",
+          "type": "decimal",
+          "required": true,
+          "allow_null": false,
+          "decimal_separator": ",",
+          "thousands_separator": ".",
+          "scale": 2
+        },
+        {
+          "name": "dias_mes",
+          "header": "Días hábiles del mes",
+          "type": "integer",
+          "required": true,
+          "allow_null": false
+        },
+        {
+          "name": "dias_transcurridos",
+          "header": "Días hábiles transcurridos",
+          "type": "integer",
+          "required": true,
+          "allow_null": false
+        },
+        {
+          "name": "dias_restantes",
+          "header": "Días hábiles restantes",
+          "type": "integer",
+          "required": true,
+          "allow_null": false
+        },
+        {
+          "name": "logeo_lua",
+          "header": "Logeo Recursos LUA",
+          "type": "integer",
+          "required": true,
+          "allow_null": false
+        },
+        {
+          "name": "atenciones_exitosas",
+          "header": "Atenciones Exitosas",
+          "type": "integer",
+          "required": true,
+          "allow_null": false
+        },
+        {
+          "name": "atenciones_espera",
+          "header": "Atenciones en Espera",
+          "type": "integer",
+          "required": true,
+          "allow_null": false
+        },
+        {
+          "name": "tiempo_espera",
+          "header": "Tiempo en Espera",
+          "type": "integer",
+          "required": true,
+          "allow_null": false
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "cruce",
+      "op": "join",
+      "label": "Cruce Cichero con SAC por CUIT/CUIL",
+      "left": "cichero",
+      "right": "sac",
+      "on": [
+        {
+          "left": "cuit",
+          "right": "cuil",
+          "compare": [
+            "digits_only"
+          ]
+        }
+      ],
+      "how": "left",
+      "cardinality": "N:1",
+      "on_unmatched": "report",
+      "on_duplicate_key": "report"
+    },
+    {
+      "id": "con_neta",
+      "op": "calculate",
+      "label": "Venta neta = capital otorgado − importe retenido",
+      "input": "cruce",
+      "column": "venta_neta",
+      "type": "decimal",
+      "scale": 2,
+      "expr": {
+        "op": "sub",
+        "args": [
+          {
+            "column": "cap_otorgado"
+          },
+          {
+            "column": "imp_retenido"
+          }
+        ]
+      }
+    },
+    {
+      "id": "con_uno",
+      "op": "constant",
+      "label": "Columna auxiliar para cruzar con totales",
+      "input": "con_neta",
+      "column": "uno",
+      "type": "integer",
+      "value": 1
+    },
+    {
+      "id": "cpj_suc",
+      "op": "aggregate",
+      "label": "Ventas del mes por sucursal",
+      "input": "con_uno",
+      "group_by": [
+        "sucursal_sac"
+      ],
+      "measures": [
+        {
+          "fn": "count",
+          "as": "prestamos"
+        },
+        {
+          "fn": "sum",
+          "field": "cap_otorgado",
+          "as": "venta_bruta"
+        },
+        {
+          "fn": "sum",
+          "field": "venta_neta",
+          "as": "venta_neta"
+        },
+        {
+          "fn": "sum",
+          "field": "plazo",
+          "as": "suma_plazo"
+        }
+      ]
+    },
+    {
+      "id": "cpj_tot",
+      "op": "aggregate",
+      "label": "Totales del mes",
+      "input": "con_uno",
+      "group_by": [
+        "uno"
+      ],
+      "measures": [
+        {
+          "fn": "count",
+          "as": "total_prestamos"
+        },
+        {
+          "fn": "sum",
+          "field": "cap_otorgado",
+          "as": "total_bruta"
+        }
+      ]
+    },
+    {
+      "id": "cpj_base",
+      "op": "join",
+      "label": "Sucursales de la planilla con sus ventas",
+      "left": "sucursales",
+      "right": "cpj_suc",
+      "on": [
+        {
+          "left": "sucursal",
+          "right": "sucursal_sac",
+          "compare": [
+            "trim",
+            "upper",
+            "strip_accents"
+          ]
+        }
+      ],
+      "how": "left",
+      "cardinality": "1:1",
+      "on_unmatched": "report",
+      "on_duplicate_key": "report"
+    },
+    {
+      "id": "cpj_ceros",
+      "op": "fill_null",
+      "label": "Sucursal sin ventas = 0",
+      "input": "cpj_base",
+      "values": {
+        "prestamos": 0,
+        "venta_bruta": "0",
+        "venta_neta": "0",
+        "suma_plazo": 0
+      }
+    },
+    {
+      "id": "cpj_uno",
+      "op": "constant",
+      "label": "Columna auxiliar",
+      "input": "cpj_ceros",
+      "column": "uno",
+      "type": "integer",
+      "value": 1
+    },
+    {
+      "id": "cpj_con_tot",
+      "op": "join",
+      "label": "Agrega totales del mes",
+      "left": "cpj_uno",
+      "right": "cpj_tot",
+      "on": [
+        "uno"
+      ],
+      "how": "left",
+      "cardinality": "N:1",
+      "on_unmatched": "report",
+      "on_duplicate_key": "report"
+    },
+    {
+      "id": "cpj_c1",
+      "op": "calculate",
+      "label": "Participación en ventas brutas totales",
+      "input": "cpj_con_tot",
+      "column": "part_bruta",
+      "type": "decimal",
+      "scale": 4,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "venta_bruta"
+          },
+          {
+            "column": "total_bruta"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpj_c2",
+      "op": "calculate",
+      "label": "Proyectado = bruta / días transcurridos × días del mes",
+      "input": "cpj_c1",
+      "column": "proyectado",
+      "type": "decimal",
+      "scale": 2,
+      "expr": {
+        "op": "mul",
+        "args": [
+          {
+            "op": "div",
+            "args": [
+              {
+                "column": "venta_bruta"
+              },
+              {
+                "column": "dias_transcurridos"
+              }
+            ]
+          },
+          {
+            "column": "dias_mes"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpj_c3",
+      "op": "calculate",
+      "label": "Cumplimiento",
+      "input": "cpj_c2",
+      "column": "cumplimiento",
+      "type": "decimal",
+      "scale": 4,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "venta_bruta"
+          },
+          {
+            "column": "presupuesto"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpj_c4",
+      "op": "calculate",
+      "label": "Cumplimiento proyectado",
+      "input": "cpj_c3",
+      "column": "cumplimiento_proy",
+      "type": "decimal",
+      "scale": 4,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "proyectado"
+          },
+          {
+            "column": "presupuesto"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpj_c5",
+      "op": "calculate",
+      "label": "Participación en préstamos",
+      "input": "cpj_c4",
+      "column": "part_prestamos",
+      "type": "decimal",
+      "scale": 4,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "prestamos"
+          },
+          {
+            "column": "total_prestamos"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpj_c6",
+      "op": "calculate",
+      "label": "Venta diaria promedio",
+      "input": "cpj_c5",
+      "column": "venta_diaria",
+      "type": "decimal",
+      "scale": 2,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "venta_bruta"
+          },
+          {
+            "column": "dias_transcurridos"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpj_c7",
+      "op": "calculate",
+      "label": "Venta diaria para alcanzar el presupuesto",
+      "input": "cpj_c6",
+      "column": "venta_diaria_obj",
+      "type": "decimal",
+      "scale": 2,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "op": "sub",
+            "args": [
+              {
+                "column": "presupuesto"
+              },
+              {
+                "column": "venta_bruta"
+              }
+            ]
+          },
+          {
+            "column": "dias_restantes"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpj_c8",
+      "op": "calculate",
+      "label": "Préstamo promedio",
+      "input": "cpj_c7",
+      "column": "prestamo_promedio",
+      "type": "decimal",
+      "scale": 2,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "venta_bruta"
+          },
+          {
+            "column": "prestamos"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cpj_final",
+      "op": "calculate",
+      "label": "Plazo promedio",
+      "input": "cpj_c8",
+      "column": "plazo_promedio",
+      "type": "decimal",
+      "scale": 2,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "suma_plazo"
+          },
+          {
+            "column": "prestamos"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dia",
+      "op": "aggregate",
+      "label": "Día del informe (última fecha de alta)",
+      "input": "con_uno",
+      "group_by": [
+        "uno"
+      ],
+      "measures": [
+        {
+          "fn": "max",
+          "field": "fec_alta",
+          "as": "fecha_dia"
+        }
+      ]
+    },
+    {
+      "id": "con_dia",
+      "op": "join",
+      "label": "Agrega el día del informe",
+      "left": "con_uno",
+      "right": "dia",
+      "on": [
+        "uno"
+      ],
+      "how": "left",
+      "cardinality": "N:1",
+      "on_unmatched": "report",
+      "on_duplicate_key": "report"
+    },
+    {
+      "id": "hoy",
+      "op": "filter",
+      "label": "Solo altas del día del informe",
+      "input": "con_dia",
+      "match": "all",
+      "conditions": [
+        {
+          "column": "fec_alta",
+          "op": "eq",
+          "value_column": "fecha_dia"
+        }
+      ],
+      "reason": "no son del día del informe (se usan solo en «Ventas por CPJ»)"
+    },
+    {
+      "id": "foto_suc",
+      "op": "aggregate",
+      "label": "Ventas del día por sucursal",
+      "input": "hoy",
+      "group_by": [
+        "sucursal_sac"
+      ],
+      "measures": [
+        {
+          "fn": "count",
+          "as": "prestamos_dia"
+        },
+        {
+          "fn": "sum",
+          "field": "cap_otorgado",
+          "as": "bruta_dia"
+        }
+      ]
+    },
+    {
+      "id": "foto_base",
+      "op": "join",
+      "label": "Sucursales de la planilla con ventas del día",
+      "left": "sucursales",
+      "right": "foto_suc",
+      "on": [
+        {
+          "left": "sucursal",
+          "right": "sucursal_sac",
+          "compare": [
+            "trim",
+            "upper",
+            "strip_accents"
+          ]
+        }
+      ],
+      "how": "left",
+      "cardinality": "1:1",
+      "on_unmatched": "report",
+      "on_duplicate_key": "report"
+    },
+    {
+      "id": "foto_final",
+      "op": "fill_null",
+      "label": "Sucursal sin ventas en el día = 0",
+      "input": "foto_base",
+      "values": {
+        "prestamos_dia": 0,
+        "bruta_dia": "0"
+      }
+    },
+    {
+      "id": "canales",
+      "op": "aggregate",
+      "label": "Canales del mes",
+      "input": "con_uno",
+      "group_by": [
+        "canal"
+      ],
+      "measures": [
+        {
+          "fn": "count",
+          "as": "prestamos_mes"
+        }
+      ]
+    },
+    {
+      "id": "recursos_unicos",
+      "op": "deduplicate",
+      "label": "Un registro por canal y usuario",
+      "input": "hoy",
+      "keys": [
+        "canal",
+        "usuario_alta"
+      ],
+      "keep": "first",
+      "report": "info"
+    },
+    {
+      "id": "cierre_rec",
+      "op": "aggregate",
+      "label": "Recursos por canal",
+      "input": "recursos_unicos",
+      "group_by": [
+        "canal"
+      ],
+      "measures": [
+        {
+          "fn": "count",
+          "as": "recursos"
+        }
+      ]
+    },
+    {
+      "id": "cierre_dia",
+      "op": "aggregate",
+      "label": "Ventas del día por canal",
+      "input": "hoy",
+      "group_by": [
+        "canal"
+      ],
+      "measures": [
+        {
+          "fn": "count",
+          "as": "prestamos"
+        },
+        {
+          "fn": "sum",
+          "field": "cap_otorgado",
+          "as": "venta_bruta"
+        },
+        {
+          "fn": "sum",
+          "field": "venta_neta",
+          "as": "venta_neta"
+        },
+        {
+          "fn": "sum",
+          "field": "plazo",
+          "as": "suma_plazo"
+        },
+        {
+          "fn": "sum",
+          "field": "tasa_nominal",
+          "as": "suma_tasa"
+        }
+      ]
+    },
+    {
+      "id": "cierre_c1",
+      "op": "calculate",
+      "label": "Participación neta de renovaciones",
+      "input": "cierre_dia",
+      "column": "part_neta",
+      "type": "decimal",
+      "scale": 4,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "venta_neta"
+          },
+          {
+            "column": "venta_bruta"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cierre_c2",
+      "op": "calculate",
+      "label": "Plazo promedio",
+      "input": "cierre_c1",
+      "column": "plazo_promedio",
+      "type": "decimal",
+      "scale": 2,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "suma_plazo"
+          },
+          {
+            "column": "prestamos"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cierre_c3",
+      "op": "calculate",
+      "label": "Tasa promedio",
+      "input": "cierre_c2",
+      "column": "tasa_promedio",
+      "type": "decimal",
+      "scale": 4,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "suma_tasa"
+          },
+          {
+            "column": "prestamos"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cierre_j1",
+      "op": "join",
+      "label": "Canales con ventas del día",
+      "left": "canales",
+      "right": "cierre_c3",
+      "on": [
+        "canal"
+      ],
+      "how": "left",
+      "cardinality": "1:1",
+      "on_unmatched": "report",
+      "on_duplicate_key": "report"
+    },
+    {
+      "id": "cierre_j2",
+      "op": "join",
+      "label": "Agrega recursos",
+      "left": "cierre_j1",
+      "right": "cierre_rec",
+      "on": [
+        "canal"
+      ],
+      "how": "left",
+      "cardinality": "1:1",
+      "on_unmatched": "report",
+      "on_duplicate_key": "report"
+    },
+    {
+      "id": "cierre_ceros",
+      "op": "fill_null",
+      "label": "Canal sin ventas en el día = 0",
+      "input": "cierre_j2",
+      "values": {
+        "prestamos": 0,
+        "venta_bruta": "0",
+        "venta_neta": "0",
+        "suma_plazo": 0,
+        "suma_tasa": "0",
+        "recursos": 0,
+        "part_neta": "0",
+        "plazo_promedio": "0",
+        "tasa_promedio": "0"
+      }
+    },
+    {
+      "id": "cierre_tot",
+      "op": "aggregate",
+      "label": "Total del día",
+      "input": "cierre_ceros",
+      "group_by": [],
+      "measures": [
+        {
+          "fn": "sum",
+          "field": "recursos",
+          "as": "recursos"
+        },
+        {
+          "fn": "sum",
+          "field": "prestamos",
+          "as": "prestamos"
+        },
+        {
+          "fn": "sum",
+          "field": "venta_bruta",
+          "as": "venta_bruta"
+        },
+        {
+          "fn": "sum",
+          "field": "venta_neta",
+          "as": "venta_neta"
+        },
+        {
+          "fn": "sum",
+          "field": "suma_plazo",
+          "as": "suma_plazo"
+        },
+        {
+          "fn": "sum",
+          "field": "suma_tasa",
+          "as": "suma_tasa"
+        }
+      ]
+    },
+    {
+      "id": "cierre_t1",
+      "op": "calculate",
+      "label": "Total: participación",
+      "input": "cierre_tot",
+      "column": "part_neta",
+      "type": "decimal",
+      "scale": 4,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "venta_neta"
+          },
+          {
+            "column": "venta_bruta"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cierre_t2",
+      "op": "calculate",
+      "label": "Total: plazo",
+      "input": "cierre_t1",
+      "column": "plazo_promedio",
+      "type": "decimal",
+      "scale": 2,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "suma_plazo"
+          },
+          {
+            "column": "prestamos"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cierre_t3",
+      "op": "calculate",
+      "label": "Total: tasa",
+      "input": "cierre_t2",
+      "column": "tasa_promedio",
+      "type": "decimal",
+      "scale": 4,
+      "expr": {
+        "op": "div",
+        "args": [
+          {
+            "column": "suma_tasa"
+          },
+          {
+            "column": "prestamos"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cierre_t4",
+      "op": "constant",
+      "label": "Fila «TOTAL»",
+      "input": "cierre_t3",
+      "column": "canal",
+      "type": "string",
+      "value": "TOTAL"
+    },
+    {
+      "id": "cierre_tot_o",
+      "op": "select",
+      "label": "Columnas del total",
+      "input": "cierre_t4",
+      "columns": [
+        "canal",
+        "recursos",
+        "prestamos",
+        "venta_bruta",
+        "venta_neta",
+        "part_neta",
+        "plazo_promedio",
+        "tasa_promedio"
+      ]
+    },
+    {
+      "id": "cierre_canales",
+      "op": "select",
+      "label": "Columnas por canal",
+      "input": "cierre_ceros",
+      "columns": [
+        "canal",
+        "recursos",
+        "prestamos",
+        "venta_bruta",
+        "venta_neta",
+        "part_neta",
+        "plazo_promedio",
+        "tasa_promedio"
+      ]
+    },
+    {
+      "id": "cierre_final",
+      "op": "union",
+      "label": "TOTAL arriba y luego cada canal",
+      "inputs": [
+        "cierre_tot_o",
+        "cierre_canales"
+      ]
+    }
+  ],
+  "outputs": {
+    "file_basename": "estadisticas_consumo",
+    "null_label": "Sin dato",
+    "sheets": [
+      {
+        "dataset": "cpj_final",
+        "sheet_name": "Ventas por CPJ",
+        "columns": [
+          {
+            "source": "sucursal",
+            "header": "Sucursal"
+          },
+          {
+            "source": "presupuesto",
+            "header": "Presupuesto",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "venta_bruta",
+            "header": "Ventas Brutas",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "venta_neta",
+            "header": "Ventas Netas",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "part_bruta",
+            "header": "Participación en Vtas Brutas Totales",
+            "number_format": "0.00%"
+          },
+          {
+            "source": "proyectado",
+            "header": "Proyectado",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "cumplimiento",
+            "header": "Cumplimiento",
+            "number_format": "0.00%"
+          },
+          {
+            "source": "cumplimiento_proy",
+            "header": "Cumplimiento Proyectado",
+            "number_format": "0.00%"
+          },
+          {
+            "source": "prestamos",
+            "header": "Cantidad de Préstamos",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "part_prestamos",
+            "header": "Participación en Pmos.",
+            "number_format": "0.00%"
+          },
+          {
+            "source": "venta_diaria",
+            "header": "Venta diaria promedio",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "venta_diaria_obj",
+            "header": "Venta diaria promedio para alcanzar el presupuesto",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "prestamo_promedio",
+            "header": "Préstamo Promedio",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "plazo_promedio",
+            "header": "Plazo Promedio",
+            "number_format": "0.00"
+          }
+        ]
+      },
+      {
+        "dataset": "foto_final",
+        "sheet_name": "Foto Mediodía",
+        "columns": [
+          {
+            "source": "sucursal",
+            "header": "Sucursal"
+          },
+          {
+            "source": "prestamos_dia",
+            "header": "Pmos",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "bruta_dia",
+            "header": "Vta Bruta",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "logeo_lua",
+            "header": "Logeo Recursos LUA - Q",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "atenciones_exitosas",
+            "header": "Atenciones Exitosas",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "atenciones_espera",
+            "header": "Atenciones en Espera",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "tiempo_espera",
+            "header": "Tiempo en Espera",
+            "number_format": "#,##0"
+          }
+        ]
+      },
+      {
+        "dataset": "cierre_final",
+        "sheet_name": "Cierre del Día",
+        "columns": [
+          {
+            "source": "canal",
+            "header": "VENTA DEL DIA"
+          },
+          {
+            "source": "recursos",
+            "header": "RECURSOS",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "prestamos",
+            "header": "PRESTAMOS",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "venta_bruta",
+            "header": "VENTA BRUTA",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "venta_neta",
+            "header": "VENTA NETA DE RENOVACIONES",
+            "number_format": "#,##0"
+          },
+          {
+            "source": "part_neta",
+            "header": "PARTICIPACIÓN NETA DE RENOVACIONES",
+            "number_format": "0.00%"
+          },
+          {
+            "source": "plazo_promedio",
+            "header": "PLAZO PROMEDIO",
+            "number_format": "0.00"
+          },
+          {
+            "source": "tasa_promedio",
+            "header": "TASA PROMEDIO",
+            "number_format": "0.00%"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "processed_input": "cichero",
+    "match_steps": [
+      "cruce"
+    ]
+  }
+}

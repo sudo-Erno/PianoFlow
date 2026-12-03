@@ -1,0 +1,447 @@
+{
+  "_comment": "Calculado a mano (ver comentarios de generate.py, bloque demo_consolidado). PENDIENTE_VALIDACION_FUNCIONAL: ficticio.",
+  "inputs": {
+    "ventas": [
+      "ventas_parte1.xlsx",
+      "ventas_parte2.xlsx",
+      "ventas_parte3.xlsx"
+    ],
+    "turnos": "turnos.xlsx",
+    "sucursales": "sucursales.xlsx"
+  },
+  "sheets": {
+    "Resumen por región": {
+      "rows": [
+        [
+          "Norte",
+          "PRESENCIAL",
+          2,
+          "3200.25"
+        ],
+        [
+          "Norte",
+          "WEB",
+          2,
+          "1501.00"
+        ],
+        [
+          "Norte",
+          null,
+          1,
+          "80.00"
+        ],
+        [
+          "Sur",
+          "PRESENCIAL",
+          1,
+          "400.00"
+        ],
+        [
+          "Sur",
+          "TELEFONICO",
+          1,
+          "250.75"
+        ],
+        [
+          "Sur",
+          "WEB",
+          2,
+          "1500.00"
+        ],
+        [
+          "Centro",
+          "PRESENCIAL",
+          1,
+          "45.45"
+        ],
+        [
+          "Centro",
+          "TELEFONICO",
+          1,
+          "150.00"
+        ],
+        [
+          "Centro",
+          "WEB",
+          1,
+          "1000.00"
+        ],
+        [
+          "Centro",
+          null,
+          1,
+          "60.00"
+        ],
+        [
+          null,
+          "TELEFONICO",
+          1,
+          "90.90"
+        ],
+        [
+          null,
+          null,
+          1,
+          "10.10"
+        ]
+      ]
+    },
+    "Detalle de operaciones": {
+      "headers": [
+        "operacion_id",
+        "fecha",
+        "sucursal",
+        "region",
+        "canal",
+        "importe",
+        "archivo_origen"
+      ],
+      "rows": [
+        [
+          "OP-100001",
+          "2026-11-28",
+          "SUCURSAL DEMO A",
+          "Norte",
+          "WEB",
+          "1000.50",
+          "1"
+        ],
+        [
+          "OP-100002",
+          "2026-11-28",
+          "SUCURSAL DEMO A",
+          "Norte",
+          "PRESENCIAL",
+          "2500.25",
+          "1"
+        ],
+        [
+          "OP-100003",
+          "2026-11-28",
+          "SUCURSAL DEMO B",
+          "Sur",
+          "WEB",
+          "300.00",
+          "1"
+        ],
+        [
+          "OP-100004",
+          "2026-11-28",
+          "SUCURSAL DEMO C",
+          "Centro",
+          "TELEFONICO",
+          "150.00",
+          "1"
+        ],
+        [
+          "OP-100005",
+          "2026-11-28",
+          "SUCURSAL DEMO A",
+          "Norte",
+          null,
+          "80.00",
+          "1"
+        ],
+        [
+          "OP-200001",
+          "2026-11-29",
+          "SUCURSAL DEMO B",
+          "Sur",
+          "PRESENCIAL",
+          "400.00",
+          "2"
+        ],
+        [
+          "OP-200002",
+          "2026-11-29",
+          "SUCURSAL DEMO B",
+          "Sur",
+          "WEB",
+          "1200.00",
+          "2"
+        ],
+        [
+          "OP-200003",
+          "2026-11-29",
+          "SUCURSAL DEMO Z",
+          null,
+          "TELEFONICO",
+          "90.90",
+          "2"
+        ],
+        [
+          "OP-200004",
+          "2026-11-29",
+          "SUCURSAL DEMO C",
+          "Centro",
+          null,
+          "60.00",
+          "2"
+        ],
+        [
+          "OP-200005",
+          "2026-11-29",
+          "SUCURSAL DEMO A",
+          "Norte",
+          "WEB",
+          "500.50",
+          "2"
+        ],
+        [
+          "OP-300001",
+          "2026-11-30",
+          "SUCURSAL DEMO A",
+          "Norte",
+          "PRESENCIAL",
+          "700.00",
+          "3"
+        ],
+        [
+          "OP-300002",
+          "2026-11-30",
+          "SUCURSAL DEMO B",
+          "Sur",
+          "TELEFONICO",
+          "250.75",
+          "3"
+        ],
+        [
+          "OP-300003",
+          "2026-11-30",
+          "SUCURSAL DEMO Z",
+          null,
+          null,
+          "10.10",
+          "3"
+        ],
+        [
+          "OP-300004",
+          "2026-11-30",
+          "SUCURSAL DEMO C",
+          "Centro",
+          "WEB",
+          "1000.00",
+          "3"
+        ],
+        [
+          "OP-300005",
+          "2026-11-30",
+          "SUCURSAL DEMO C",
+          "Centro",
+          "PRESENCIAL",
+          "45.45",
+          "3"
+        ]
+      ]
+    }
+  },
+  "totals": {
+    "importe_total": "8288.45",
+    "operaciones": 15,
+    "filas_por_parte": [
+      5,
+      5,
+      5
+    ]
+  },
+  "detalle_by_order": {
+    "3,1,2": [
+      [
+        "OP-100001",
+        "2026-11-28",
+        "SUCURSAL DEMO A",
+        "Norte",
+        "WEB",
+        "1000.50",
+        "2"
+      ],
+      [
+        "OP-100002",
+        "2026-11-28",
+        "SUCURSAL DEMO A",
+        "Norte",
+        "PRESENCIAL",
+        "2500.25",
+        "2"
+      ],
+      [
+        "OP-100003",
+        "2026-11-28",
+        "SUCURSAL DEMO B",
+        "Sur",
+        "WEB",
+        "300.00",
+        "2"
+      ],
+      [
+        "OP-100004",
+        "2026-11-28",
+        "SUCURSAL DEMO C",
+        "Centro",
+        "TELEFONICO",
+        "150.00",
+        "2"
+      ],
+      [
+        "OP-100005",
+        "2026-11-28",
+        "SUCURSAL DEMO A",
+        "Norte",
+        null,
+        "80.00",
+        "2"
+      ],
+      [
+        "OP-200001",
+        "2026-11-29",
+        "SUCURSAL DEMO B",
+        "Sur",
+        "PRESENCIAL",
+        "400.00",
+        "3"
+      ],
+      [
+        "OP-200002",
+        "2026-11-29",
+        "SUCURSAL DEMO B",
+        "Sur",
+        "WEB",
+        "1200.00",
+        "3"
+      ],
+      [
+        "OP-200003",
+        "2026-11-29",
+        "SUCURSAL DEMO Z",
+        null,
+        "TELEFONICO",
+        "90.90",
+        "3"
+      ],
+      [
+        "OP-200004",
+        "2026-11-29",
+        "SUCURSAL DEMO C",
+        "Centro",
+        null,
+        "60.00",
+        "3"
+      ],
+      [
+        "OP-200005",
+        "2026-11-29",
+        "SUCURSAL DEMO A",
+        "Norte",
+        "WEB",
+        "500.50",
+        "3"
+      ],
+      [
+        "OP-300001",
+        "2026-11-30",
+        "SUCURSAL DEMO A",
+        "Norte",
+        "PRESENCIAL",
+        "700.00",
+        "1"
+      ],
+      [
+        "OP-300002",
+        "2026-11-30",
+        "SUCURSAL DEMO B",
+        "Sur",
+        "TELEFONICO",
+        "250.75",
+        "1"
+      ],
+      [
+        "OP-300003",
+        "2026-11-30",
+        "SUCURSAL DEMO Z",
+        null,
+        null,
+        "10.10",
+        "1"
+      ],
+      [
+        "OP-300004",
+        "2026-11-30",
+        "SUCURSAL DEMO C",
+        "Centro",
+        "WEB",
+        "1000.00",
+        "1"
+      ],
+      [
+        "OP-300005",
+        "2026-11-30",
+        "SUCURSAL DEMO C",
+        "Centro",
+        "PRESENCIAL",
+        "45.45",
+        "1"
+      ]
+    ],
+    "1": [
+      [
+        "OP-100001",
+        "2026-11-28",
+        "SUCURSAL DEMO A",
+        "Norte",
+        "WEB",
+        "1000.50",
+        "1"
+      ],
+      [
+        "OP-100002",
+        "2026-11-28",
+        "SUCURSAL DEMO A",
+        "Norte",
+        "PRESENCIAL",
+        "2500.25",
+        "1"
+      ],
+      [
+        "OP-100003",
+        "2026-11-28",
+        "SUCURSAL DEMO B",
+        "Sur",
+        "WEB",
+        "300.00",
+        "1"
+      ],
+      [
+        "OP-100004",
+        "2026-11-28",
+        "SUCURSAL DEMO C",
+        "Centro",
+        "TELEFONICO",
+        "150.00",
+        "1"
+      ],
+      [
+        "OP-100005",
+        "2026-11-28",
+        "SUCURSAL DEMO A",
+        "Norte",
+        null,
+        "80.00",
+        "1"
+      ]
+    ]
+  },
+  "joins": {
+    "rel_turnos": {
+      "left_rows": 15,
+      "matched": 12,
+      "unmatched_left": 3,
+      "unmatched_right": 1
+    },
+    "rel_sucursales": {
+      "left_rows": 15,
+      "matched": 13,
+      "unmatched_left": 2,
+      "unmatched_right": 0
+    }
+  }
+}

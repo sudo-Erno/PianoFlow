@@ -1,0 +1,272 @@
+{
+  "_comment": "Calculado a mano (generate.py, bloque demo_claves). PENDIENTE_VALIDACION_FUNCIONAL: ficticio.",
+  "stock_total": "2046.50",
+  "stock_cuil_original": [
+    "99-12345678-1",
+    " 99-12345679-2 ",
+    "99.12345680.3",
+    "99-12345681-4",
+    "99-12345682-5",
+    null,
+    "99-12345683-6 ",
+    "99-12345684-7",
+    "S/D"
+  ],
+  "A": {
+    "join": {
+      "left_rows": 9,
+      "right_rows": 8,
+      "output_rows": 9,
+      "matched": 4,
+      "unmatched_left": 5,
+      "unmatched_right": 2,
+      "null_key_rows": 1,
+      "duplicates_excluded": 2
+    },
+    "issues": {
+      "EMPTY_KEY_VALUES/left": 1,
+      "UNMATCHED_ROWS/left": 4,
+      "UNMATCHED_ROWS/right": 2,
+      "DUPLICATE_KEYS": 2,
+      "UNMATCHED_ROWS/duplicate_key": 1
+    },
+    "headers": [
+      "CUIL",
+      "Producto",
+      "Importe",
+      "Motivo baja"
+    ],
+    "rows": [
+      [
+        "99-12345678-1",
+        "Seguro de Vida",
+        "100.00",
+        "fallecimiento"
+      ],
+      [
+        " 99-12345679-2 ",
+        "Póliza Médica",
+        "250.50",
+        "BAJA VOLUNTARIA"
+      ],
+      [
+        "99.12345680.3",
+        "Seguro de Hogar",
+        "75.25",
+        "cese de cobertura"
+      ],
+      [
+        "99-12345681-4",
+        "Seguro de Vida",
+        "1300.00",
+        "Sin dato"
+      ],
+      [
+        "99-12345682-5",
+        "Cobertura Ñandú",
+        "120.10",
+        "Sin dato"
+      ],
+      [
+        "Sin dato",
+        "Seguro de Vida",
+        "50.00",
+        "Sin dato"
+      ],
+      [
+        "99-12345683-6 ",
+        "Póliza Médica",
+        "80.00",
+        "FALLECIMIENTO POR ACCIDENTE"
+      ],
+      [
+        "99-12345684-7",
+        "Seguro de Hogar",
+        "60.60",
+        "Sin dato"
+      ],
+      [
+        "S/D",
+        "Seguro de Vida",
+        "10.05",
+        "Sin dato"
+      ]
+    ]
+  },
+  "B": {
+    "join": {
+      "left_rows": 9,
+      "right_rows": 8,
+      "output_rows": 9,
+      "matched": 3,
+      "unmatched_left": 6,
+      "unmatched_right": 3,
+      "null_key_rows": 2,
+      "duplicates_excluded": 2
+    },
+    "issues": {
+      "EMPTY_KEY_VALUES/left": 2,
+      "UNMATCHED_ROWS/left": 4,
+      "UNMATCHED_ROWS/right": 3,
+      "DUPLICATE_KEYS": 2,
+      "UNMATCHED_ROWS/duplicate_key": 1
+    },
+    "emptied": {
+      "column": "cuil_limpio",
+      "count": 1
+    },
+    "headers": [
+      "CUIL",
+      "CUIL limpio",
+      "Producto",
+      "Importe",
+      "Motivo baja"
+    ],
+    "rows": [
+      [
+        "99-12345678-1",
+        "99123456781",
+        "SEGURO DE VIDA",
+        "100.00",
+        "Fallecimiento"
+      ],
+      [
+        " 99-12345679-2 ",
+        "99123456792",
+        "POLIZA MEDICA",
+        "250.50",
+        "Baja Voluntaria"
+      ],
+      [
+        "99.12345680.3",
+        "99123456803",
+        "SEGURO DE HOGAR",
+        "75.25",
+        "Cese De Cobertura"
+      ],
+      [
+        "99-12345681-4",
+        "99123456814",
+        "SEGURO DE VIDA",
+        "1300.00",
+        "Sin dato"
+      ],
+      [
+        "99-12345682-5",
+        "99123456825",
+        "COBERTURA ÑANDU",
+        "120.10",
+        "Sin dato"
+      ],
+      [
+        "Sin dato",
+        "Sin dato",
+        "SEGURO DE VIDA",
+        "50.00",
+        "Sin dato"
+      ],
+      [
+        "99-12345683-6 ",
+        "99123456836",
+        "POLIZA MEDICA",
+        "80.00",
+        "Sin dato"
+      ],
+      [
+        "99-12345684-7",
+        "99123456847",
+        "SEGURO DE HOGAR",
+        "60.60",
+        "Sin dato"
+      ],
+      [
+        "S/D",
+        "Sin dato",
+        "SEGURO DE VIDA",
+        "10.05",
+        "Sin dato"
+      ]
+    ]
+  },
+  "C": {
+    "join": {
+      "left_rows": 9,
+      "right_rows": 8,
+      "output_rows": 9,
+      "matched": 3,
+      "unmatched_left": 6,
+      "unmatched_right": 3,
+      "null_key_rows": 1,
+      "duplicates_excluded": 2
+    },
+    "issues": {
+      "EMPTY_KEY_VALUES/left": 1,
+      "UNMATCHED_ROWS/left": 5,
+      "UNMATCHED_ROWS/right": 3,
+      "DUPLICATE_KEYS": 2,
+      "UNMATCHED_ROWS/duplicate_key": 1
+    },
+    "headers": [
+      "CUIL",
+      "Producto",
+      "Importe",
+      "Motivo baja"
+    ],
+    "rows": [
+      [
+        "99-12345678-1",
+        "Seguro de Vida",
+        "100.00",
+        "fallecimiento"
+      ],
+      [
+        " 99-12345679-2 ",
+        "Póliza Médica",
+        "250.50",
+        "BAJA VOLUNTARIA"
+      ],
+      [
+        "99.12345680.3",
+        "Seguro de Hogar",
+        "75.25",
+        "Sin dato"
+      ],
+      [
+        "99-12345681-4",
+        "Seguro de Vida",
+        "1300.00",
+        "Sin dato"
+      ],
+      [
+        "99-12345682-5",
+        "Cobertura Ñandú",
+        "120.10",
+        "Sin dato"
+      ],
+      [
+        "Sin dato",
+        "Seguro de Vida",
+        "50.00",
+        "Sin dato"
+      ],
+      [
+        "99-12345683-6 ",
+        "Póliza Médica",
+        "80.00",
+        "FALLECIMIENTO POR ACCIDENTE"
+      ],
+      [
+        "99-12345684-7",
+        "Seguro de Hogar",
+        "60.60",
+        "Sin dato"
+      ],
+      [
+        "S/D",
+        "Seguro de Vida",
+        "10.05",
+        "Sin dato"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+PIANOFLOW - WINDOWS 10 / 11 (64 bits, Intel/AMD)
+
+1. Guardá el ZIP en tu PC.
+2. Hacé clic derecho sobre el ZIP y elegí "Extraer todo".
+3. Entrá a la carpeta extraída y hacé doble clic en PianoFlow.exe.
+4. Se abrirá PianoFlow en tu navegador predeterminado.
+
+No hace falta instalar Python, Excel, Docker ni Node. No necesita Internet
+para funcionar. Conservá todos los archivos y carpetas junto al EXE.
+Podés mover la carpeta completa a otra ubicación.
+
+La ventana de PianoFlow debe quedar abierta mientras trabajás.
+Si cerraste la pestaña del navegador, usá "Abrir PianoFlow".
+Para salir, esperá a que termine el procesamiento y elegí "Cerrar PianoFlow"
+en la ventana del programa. Cerrar solamente el navegador deja el motor abierto.
+
+VERSIÓN DE DEMOSTRACIÓN
+Usa una identidad ficticia local y recetas de ejemplo. La carpeta "Ejemplos"
+contiene archivos Excel sintéticos para probar los procesos. Conserva el modo
+de demostración del proyecto; no incorpora autenticación corporativa.
+
+Los datos, el historial y los archivos de trabajo se guardan en:
+%LOCALAPPDATA%\PianoFlow
+El registro de arranque se llama pianoflow.log dentro de esa carpeta.
+El historial persiste al cerrar y volver a abrir, incluso si movés el programa.
+Los archivos temporales/resultados tienen la retención del proyecto
+(cargas: 24 horas, resultados: 7 días). Descargá los resultados que quieras conservar.
+Cada computadora tiene sus propios datos; no se sincronizan entre usuarios.
+
+Este ejecutable no tiene firma digital. Si Windows o el antivirus de tu empresa
+bloquean su ejecución, consultá a Sistemas para que validen el paquete.
+
+Si no abre, verificá que hayas extraído todo el ZIP, que Windows sea de 64 bits
+y compartí pianoflow.log con soporte. No borres la carpeta de datos para reparar
+un error: contiene tu historial y tus procesos guardados.

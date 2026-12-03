@@ -1,0 +1,411 @@
+{
+  "ventas_variantes_ok": {
+    "inputs": {
+      "ventas": "ventas_variantes_ok.xlsx",
+      "turnos": "turnos_ok.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "valid",
+        "row_count": 12,
+        "empty_rows_skipped": 2
+      }
+    },
+    "same_report_as": "ok"
+  },
+  "ventas_falta_columna": {
+    "inputs": {
+      "ventas": "ventas_falta_columna.xlsx",
+      "turnos": "turnos_ok.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "MISSING_COLUMNS",
+            "severity": "blocking",
+            "input_id": "ventas",
+            "params": {
+              "columns": [
+                "importe"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  },
+  "ventas_columna_renombrada": {
+    "inputs": {
+      "ventas": "ventas_columna_renombrada.xlsx",
+      "turnos": "turnos_ok.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "MISSING_COLUMNS",
+            "severity": "blocking",
+            "input_id": "ventas",
+            "params": {
+              "columns": [
+                "importe"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  },
+  "ventas_hoja_incorrecta": {
+    "inputs": {
+      "ventas": "ventas_hoja_incorrecta.xlsx",
+      "turnos": "turnos_ok.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "SHEET_NOT_FOUND",
+            "severity": "blocking",
+            "input_id": "ventas"
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  },
+  "ventas_vacio": {
+    "inputs": {
+      "ventas": "ventas_vacio.xlsx",
+      "turnos": "turnos_ok.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "EMPTY_FILE",
+            "severity": "blocking",
+            "input_id": "ventas"
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  },
+  "ventas_encabezado_desplazado": {
+    "inputs": {
+      "ventas": "ventas_encabezado_desplazado.xlsx",
+      "turnos": "turnos_ok.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "HEADER_NOT_FOUND",
+            "severity": "blocking",
+            "input_id": "ventas"
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  },
+  "ventas_valores_invalidos": {
+    "inputs": {
+      "ventas": "ventas_valores_invalidos.xlsx",
+      "turnos": "turnos_ok.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "INVALID_VALUES",
+            "severity": "blocking",
+            "input_id": "ventas",
+            "column": "importe",
+            "count": 1,
+            "params": {
+              "reason": "type"
+            }
+          },
+          {
+            "code": "INVALID_VALUES",
+            "severity": "blocking",
+            "input_id": "ventas",
+            "column": "importe",
+            "count": 1,
+            "params": {
+              "reason": "scale_exceeded"
+            }
+          },
+          {
+            "code": "INVALID_VALUES",
+            "severity": "blocking",
+            "input_id": "ventas",
+            "column": "fecha",
+            "count": 1,
+            "params": {
+              "reason": "type"
+            }
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  },
+  "ventas_clave_nula": {
+    "inputs": {
+      "ventas": "ventas_clave_nula.xlsx",
+      "turnos": "turnos_ok.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "EMPTY_KEY_VALUES",
+            "severity": "blocking",
+            "input_id": "ventas",
+            "column": "operacion_id",
+            "count": 1,
+            "params": {
+              "keys": [
+                "operacion_id"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  },
+  "archivo_no_xlsx": {
+    "inputs": {
+      "ventas": "archivo_no_xlsx.xlsx",
+      "turnos": "turnos_ok.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "FILE_NOT_XLSX",
+            "severity": "blocking",
+            "input_id": "ventas",
+            "params": {
+              "reason": "not_zip"
+            }
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  },
+  "ventas_corrupto": {
+    "inputs": {
+      "ventas": "ventas_corrupto.xlsx",
+      "turnos": "turnos_ok.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "FILE_CORRUPT",
+            "severity": "blocking",
+            "input_id": "ventas"
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  },
+  "ventas_macro": {
+    "inputs": {
+      "ventas": "ventas_macro.xlsm",
+      "turnos": "turnos_ok.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "FILE_HAS_MACROS",
+            "severity": "blocking",
+            "input_id": "ventas"
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  },
+  "ventas_macro_disfrazado": {
+    "inputs": {
+      "ventas": "ventas_macro_disfrazado.xlsx",
+      "turnos": "turnos_ok.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "FILE_HAS_MACROS",
+            "severity": "blocking",
+            "input_id": "ventas"
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  },
+  "turnos_duplicados": {
+    "inputs": {
+      "ventas": "ventas_ok.xlsx",
+      "turnos": "turnos_duplicados.xlsx"
+    },
+    "validate": {
+      "turnos": {
+        "status": "valid",
+        "row_count": 12
+      }
+    },
+    "run": {
+      "status": "succeeded_with_warnings",
+      "headline": {
+        "processed": 12,
+        "matched": 9,
+        "unmatched": 3
+      },
+      "issues": [
+        {
+          "code": "DUPLICATE_KEYS",
+          "severity": "warning",
+          "step_id": "relacion"
+        },
+        {
+          "code": "UNMATCHED_ROWS",
+          "severity": "warning",
+          "step_id": "relacion",
+          "count": 1,
+          "params": {
+            "side": "left",
+            "reason": "duplicate_key"
+          }
+        },
+        {
+          "code": "UNMATCHED_ROWS",
+          "severity": "warning",
+          "step_id": "relacion",
+          "count": 2,
+          "params": {
+            "side": "left"
+          }
+        }
+      ],
+      "resumen_rows": [
+        [
+          "SUCURSAL DEMO A",
+          "Sin dato",
+          1,
+          "300.00",
+          "300.00"
+        ]
+      ],
+      "importe_total": "17202.22"
+    }
+  },
+  "ventas_ceros_iniciales": {
+    "inputs": {
+      "ventas": "ventas_ceros_iniciales.xlsx",
+      "turnos": "turnos_ceros_iniciales.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "valid",
+        "row_count": 3
+      },
+      "turnos": {
+        "status": "valid",
+        "row_count": 3
+      }
+    },
+    "run": {
+      "status": "succeeded_with_warnings",
+      "headline": {
+        "processed": 3,
+        "matched": 2,
+        "unmatched": 1
+      },
+      "issues": [
+        {
+          "code": "UNMATCHED_ROWS",
+          "severity": "warning",
+          "step_id": "relacion",
+          "count": 1,
+          "params": {
+            "side": "left"
+          }
+        }
+      ],
+      "resumen_rows": [
+        [
+          "SUCURSAL DEMO A",
+          "WEB",
+          2,
+          "300.00",
+          "150.00"
+        ],
+        [
+          "SUCURSAL DEMO A",
+          "Sin dato",
+          1,
+          "300.00",
+          "300.00"
+        ]
+      ],
+      "importe_total": "600.00"
+    }
+  }
+}

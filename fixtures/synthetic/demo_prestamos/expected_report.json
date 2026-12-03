@@ -1,0 +1,247 @@
+{
+  "_nota": "Calculado a mano (ver generate.py y README). Decimales como string; exactos, sin tolerancia.",
+  "recipe_id": "demo_prestamos",
+  "inputs": {
+    "ventas": "ventas_ok.xlsx",
+    "turnos": "turnos_ok.xlsx"
+  },
+  "sheets": {
+    "Resumen por sucursal": {
+      "headers": [
+        "Sucursal",
+        "Canal",
+        "Cantidad de operaciones",
+        "Importe total",
+        "Importe promedio"
+      ],
+      "rows": [
+        [
+          "SUCURSAL DEMO A",
+          "PRESENCIAL",
+          1,
+          "300.00",
+          "300.00"
+        ],
+        [
+          "SUCURSAL DEMO A",
+          "TELEFONICO",
+          1,
+          "100.10",
+          "100.10"
+        ],
+        [
+          "SUCURSAL DEMO A",
+          "WEB",
+          2,
+          "3500.77",
+          "1750.39"
+        ],
+        [
+          "SUCURSAL DEMO B",
+          "PRESENCIAL",
+          1,
+          "10000.10",
+          "10000.10"
+        ],
+        [
+          "SUCURSAL DEMO B",
+          "TELEFONICO",
+          1,
+          "750.75",
+          "750.75"
+        ],
+        [
+          "SUCURSAL DEMO B",
+          "WEB",
+          1,
+          "1500.00",
+          "1500.00"
+        ],
+        [
+          "SUCURSAL DEMO B",
+          "Sin dato",
+          1,
+          "500.00",
+          "500.00"
+        ],
+        [
+          "SUCURSAL DEMO C",
+          "PRESENCIAL",
+          1,
+          "99.99",
+          "99.99"
+        ],
+        [
+          "SUCURSAL DEMO C",
+          "TELEFONICO",
+          1,
+          "0.01",
+          "0.01"
+        ],
+        [
+          "SUCURSAL DEMO C",
+          "WEB",
+          1,
+          "200.00",
+          "200.00"
+        ],
+        [
+          "SUCURSAL DEMO C",
+          "Sin dato",
+          1,
+          "250.50",
+          "250.50"
+        ]
+      ]
+    },
+    "Detalle de operaciones": {
+      "headers": [
+        "Operación",
+        "Fecha",
+        "Sucursal",
+        "Canal",
+        "Importe"
+      ],
+      "rows": [
+        [
+          "OP-000001",
+          "2026-11-28",
+          "SUCURSAL DEMO A",
+          "WEB",
+          "1000.50"
+        ],
+        [
+          "OP-000002",
+          "2026-11-28",
+          "SUCURSAL DEMO A",
+          "WEB",
+          "2500.27"
+        ],
+        [
+          "OP-000003",
+          "2026-11-28",
+          "SUCURSAL DEMO A",
+          "PRESENCIAL",
+          "300.00"
+        ],
+        [
+          "OP-000004",
+          "2026-11-28",
+          "SUCURSAL DEMO B",
+          "WEB",
+          "1500.00"
+        ],
+        [
+          "OP-000005",
+          "2026-11-29",
+          "SUCURSAL DEMO B",
+          "PRESENCIAL",
+          "10000.10"
+        ],
+        [
+          "OP-000006",
+          "2026-11-29",
+          "SUCURSAL DEMO B",
+          "TELEFONICO",
+          "750.75"
+        ],
+        [
+          "OP-000007",
+          "2026-11-29",
+          "SUCURSAL DEMO C",
+          "WEB",
+          "200.00"
+        ],
+        [
+          "OP-000008",
+          "2026-11-29",
+          "SUCURSAL DEMO C",
+          "PRESENCIAL",
+          "99.99"
+        ],
+        [
+          "OP-000009",
+          "2026-11-30",
+          "SUCURSAL DEMO C",
+          "TELEFONICO",
+          "0.01"
+        ],
+        [
+          "OP-000010",
+          "2026-11-30",
+          "SUCURSAL DEMO A",
+          "TELEFONICO",
+          "100.10"
+        ],
+        [
+          "OP-000011",
+          "2026-11-30",
+          "SUCURSAL DEMO B",
+          "Sin dato",
+          "500.00"
+        ],
+        [
+          "OP-000012",
+          "2026-11-30",
+          "SUCURSAL DEMO C",
+          "Sin dato",
+          "250.50"
+        ]
+      ]
+    }
+  },
+  "totals": {
+    "importe_total": "17202.22",
+    "operaciones": 12
+  },
+  "period": {
+    "date_from": "2026-11-28",
+    "date_to": "2026-11-30"
+  },
+  "validate_input": {
+    "ventas": {
+      "status": "valid",
+      "row_count": 12,
+      "empty_rows_skipped": 0
+    },
+    "turnos": {
+      "status": "valid",
+      "row_count": 11,
+      "empty_rows_skipped": 0
+    }
+  },
+  "run": {
+    "status": "succeeded_with_warnings",
+    "headline": {
+      "processed": 12,
+      "matched": 10,
+      "unmatched": 2,
+      "duplicates": 0,
+      "excluded": 0,
+      "output_rows": {
+        "Resumen por sucursal": 11,
+        "Detalle de operaciones": 12
+      }
+    },
+    "issues": [
+      {
+        "code": "UNMATCHED_ROWS",
+        "severity": "warning",
+        "step_id": "relacion",
+        "count": 2,
+        "params": {
+          "side": "left"
+        }
+      },
+      {
+        "code": "UNMATCHED_ROWS",
+        "severity": "info",
+        "step_id": "relacion",
+        "count": 1,
+        "params": {
+          "side": "right"
+        }
+      }
+    ]
+  }
+}

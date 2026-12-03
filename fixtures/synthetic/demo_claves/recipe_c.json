@@ -1,0 +1,145 @@
+{
+  "schema_version": "1.0",
+  "recipe_id": "claves_c_compuesta",
+  "version": 1,
+  "display_name": "Claves C: compuesta mixta (demo)",
+  "description": "Prueba de ADR-0016 con datos ficticios.",
+  "sector": "demo_comercial",
+  "functional_validation": {
+    "status": "pending",
+    "note": "PENDIENTE_VALIDACIÓN_FUNCIONAL: ficticio."
+  },
+  "numeric": {
+    "rounding": "half_up"
+  },
+  "inputs": [
+    {
+      "id": "stock",
+      "label": "Stock de seguros (ejemplo)",
+      "help": "Hoja «Stock», títulos en la fila 1. Datos ficticios.",
+      "required": true,
+      "formats": [
+        "xlsx"
+      ],
+      "sheet": "Stock",
+      "header_row": 1,
+      "columns": [
+        {
+          "name": "cuil",
+          "header": "CUIL",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "producto",
+          "header": "Producto",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "importe",
+          "header": "Importe",
+          "type": "decimal",
+          "scale": 2,
+          "decimal_separator": ",",
+          "thousands_separator": ".",
+          "required": true,
+          "allow_null": false
+        }
+      ]
+    },
+    {
+      "id": "bajas",
+      "label": "Bajas (ejemplo)",
+      "help": "Hoja «Bajas», títulos en la fila 1. Datos ficticios.",
+      "required": true,
+      "formats": [
+        "xlsx"
+      ],
+      "sheet": "Bajas",
+      "header_row": 1,
+      "columns": [
+        {
+          "name": "nro_documento",
+          "header": "Nro Documento",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "motivo_baja",
+          "header": "Motivo baja",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "producto",
+          "header": "Producto",
+          "type": "string",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "cruce",
+      "op": "join",
+      "label": "Cruce con bajas",
+      "left": "stock",
+      "right": "bajas",
+      "how": "left",
+      "cardinality": "N:1",
+      "on_unmatched": "report",
+      "on_duplicate_key": "report",
+      "on": [
+        "producto",
+        {
+          "left": "cuil",
+          "right": "nro_documento",
+          "compare": [
+            {
+              "fn": "remove_chars",
+              "chars": "-. "
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "outputs": {
+    "file_basename": "claves_c_compuesta",
+    "null_label": "Sin dato",
+    "sheets": [
+      {
+        "dataset": "cruce",
+        "sheet_name": "Detalle",
+        "columns": [
+          {
+            "source": "cuil",
+            "header": "CUIL",
+            "number_format": "@"
+          },
+          {
+            "source": "producto",
+            "header": "Producto"
+          },
+          {
+            "source": "importe",
+            "header": "Importe",
+            "number_format": "#,##0.00"
+          },
+          {
+            "source": "motivo_baja",
+            "header": "Motivo baja"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "processed_input": "stock",
+    "match_steps": [
+      "cruce"
+    ]
+  }
+}

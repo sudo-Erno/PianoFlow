@@ -1,0 +1,278 @@
+{
+  "ok": {
+    "inputs": {
+      "ventas": [
+        "ventas_parte1.xlsx",
+        "ventas_parte2.xlsx",
+        "ventas_parte3.xlsx"
+      ],
+      "turnos": "turnos.xlsx",
+      "sucursales": "sucursales.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "valid",
+        "row_count": 15
+      }
+    },
+    "run": {
+      "status": "succeeded_with_warnings",
+      "processed": 15,
+      "joins": {
+        "rel_turnos": {
+          "left_rows": 15,
+          "matched": 12,
+          "unmatched_left": 3,
+          "unmatched_right": 1
+        },
+        "rel_sucursales": {
+          "left_rows": 15,
+          "matched": 13,
+          "unmatched_left": 2,
+          "unmatched_right": 0
+        }
+      },
+      "issues": [
+        {
+          "code": "UNMATCHED_ROWS",
+          "severity": "warning",
+          "step_id": "rel_turnos",
+          "count": 3,
+          "params": {
+            "side": "left"
+          }
+        },
+        {
+          "code": "UNMATCHED_ROWS",
+          "severity": "warning",
+          "step_id": "rel_sucursales",
+          "count": 2,
+          "params": {
+            "side": "left"
+          }
+        }
+      ]
+    }
+  },
+  "orden_de_carga_invertido": {
+    "inputs": {
+      "ventas": [
+        "ventas_parte3.xlsx",
+        "ventas_parte1.xlsx",
+        "ventas_parte2.xlsx"
+      ],
+      "turnos": "turnos.xlsx",
+      "sucursales": "sucursales.xlsx"
+    },
+    "note": "misma data, otro orden: archivo_origen sigue el orden de carga (parte3 -> 1, parte1 -> 2, parte2 -> 3)",
+    "run": {
+      "status": "succeeded_with_warnings",
+      "parts_order": [
+        3,
+        1,
+        2
+      ],
+      "processed": 15
+    }
+  },
+  "un_solo_archivo": {
+    "inputs": {
+      "ventas": [
+        "ventas_parte1.xlsx"
+      ],
+      "turnos": "turnos.xlsx",
+      "sucursales": "sucursales.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "valid",
+        "row_count": 5
+      }
+    },
+    "run": {
+      "status": "succeeded_with_warnings",
+      "parts_order": [
+        1
+      ],
+      "processed": 5,
+      "joins": {
+        "rel_turnos": {
+          "left_rows": 5,
+          "matched": 4,
+          "unmatched_left": 1,
+          "unmatched_right": 9
+        },
+        "rel_sucursales": {
+          "left_rows": 5,
+          "matched": 5,
+          "unmatched_left": 0,
+          "unmatched_right": 0
+        }
+      }
+    }
+  },
+  "sucursales_duplicadas": {
+    "inputs": {
+      "ventas": [
+        "ventas_parte1.xlsx",
+        "ventas_parte2.xlsx",
+        "ventas_parte3.xlsx"
+      ],
+      "turnos": "turnos.xlsx",
+      "sucursales": "sucursales_duplicada.xlsx"
+    },
+    "run": {
+      "status": "succeeded_with_warnings",
+      "processed": 15,
+      "resumen": [
+        [
+          "Norte",
+          "PRESENCIAL",
+          2,
+          "3200.25"
+        ],
+        [
+          "Norte",
+          "WEB",
+          2,
+          "1501.00"
+        ],
+        [
+          "Norte",
+          null,
+          1,
+          "80.00"
+        ],
+        [
+          "Centro",
+          "PRESENCIAL",
+          1,
+          "45.45"
+        ],
+        [
+          "Centro",
+          "TELEFONICO",
+          1,
+          "150.00"
+        ],
+        [
+          "Centro",
+          "WEB",
+          1,
+          "1000.00"
+        ],
+        [
+          "Centro",
+          null,
+          1,
+          "60.00"
+        ],
+        [
+          null,
+          "PRESENCIAL",
+          1,
+          "400.00"
+        ],
+        [
+          null,
+          "TELEFONICO",
+          2,
+          "341.65"
+        ],
+        [
+          null,
+          "WEB",
+          2,
+          "1500.00"
+        ],
+        [
+          null,
+          null,
+          1,
+          "10.10"
+        ]
+      ],
+      "joins": {
+        "rel_sucursales": {
+          "left_rows": 15,
+          "matched": 9,
+          "unmatched_left": 6
+        }
+      },
+      "issues": [
+        {
+          "code": "DUPLICATE_KEYS",
+          "severity": "warning",
+          "step_id": "rel_sucursales"
+        }
+      ]
+    }
+  },
+  "estructura_distinta": {
+    "inputs": {
+      "ventas": [
+        "ventas_parte1.xlsx",
+        "ventas_otra_estructura.xlsx",
+        "ventas_parte3.xlsx"
+      ],
+      "turnos": "turnos.xlsx",
+      "sucursales": "sucursales.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "MISSING_COLUMNS",
+            "severity": "blocking",
+            "input_id": "ventas",
+            "params": {
+              "columns": [
+                "importe"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  },
+  "demasiados_archivos": {
+    "inputs": {
+      "ventas": [
+        "ventas_parte1.xlsx",
+        "ventas_parte1.xlsx",
+        "ventas_parte1.xlsx",
+        "ventas_parte1.xlsx",
+        "ventas_parte1.xlsx",
+        "ventas_parte1.xlsx",
+        "ventas_parte1.xlsx",
+        "ventas_parte1.xlsx",
+        "ventas_parte1.xlsx",
+        "ventas_parte1.xlsx",
+        "ventas_parte1.xlsx"
+      ],
+      "turnos": "turnos.xlsx",
+      "sucursales": "sucursales.xlsx"
+    },
+    "validate": {
+      "ventas": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "TOO_MANY_FILES",
+            "severity": "blocking",
+            "input_id": "ventas"
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  }
+}

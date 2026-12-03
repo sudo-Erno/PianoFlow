@@ -1,0 +1,197 @@
+{
+  "ok": {
+    "inputs": {
+      "referidos": "referidos_ok.xlsx",
+      "altas": "altas_ok.xlsx"
+    },
+    "validate": {
+      "referidos": {
+        "status": "valid",
+        "row_count": 7
+      },
+      "altas": {
+        "status": "valid",
+        "row_count": 6
+      }
+    },
+    "run": {
+      "status": "succeeded_with_warnings",
+      "headline": {
+        "processed": 7,
+        "matched": 5,
+        "unmatched": 2,
+        "excluded": 0
+      },
+      "issues": [
+        {
+          "code": "UNMATCHED_ROWS",
+          "severity": "warning",
+          "step_id": "cruce",
+          "count": 2,
+          "params": {
+            "side": "left"
+          }
+        },
+        {
+          "code": "UNMATCHED_ROWS",
+          "severity": "info",
+          "step_id": "cruce",
+          "count": 1,
+          "params": {
+            "side": "right"
+          }
+        }
+      ],
+      "resumen_rows": [
+        [
+          "SUCURSAL DEMO A",
+          3,
+          3
+        ],
+        [
+          "SUCURSAL DEMO B",
+          2,
+          1
+        ],
+        [
+          "SUCURSAL DEMO C",
+          2,
+          1
+        ]
+      ],
+      "detalle_rows": 7
+    }
+  },
+  "referidos_duplicados": {
+    "inputs": {
+      "referidos": "referidos_duplicados.xlsx",
+      "altas": "altas_ok.xlsx"
+    },
+    "validate": {
+      "referidos": {
+        "status": "valid",
+        "row_count": 8
+      }
+    },
+    "run": {
+      "status": "succeeded_with_warnings",
+      "headline": {
+        "processed": 8,
+        "matched": 5,
+        "unmatched": 2,
+        "excluded": 1
+      },
+      "issues": [
+        {
+          "code": "DUPLICATE_KEYS",
+          "severity": "warning",
+          "step_id": "referidos_unicos"
+        },
+        {
+          "code": "UNMATCHED_ROWS",
+          "severity": "warning",
+          "step_id": "cruce",
+          "count": 2,
+          "params": {
+            "side": "left"
+          }
+        }
+      ],
+      "resumen_rows": [
+        [
+          "SUCURSAL DEMO A",
+          3,
+          3
+        ],
+        [
+          "SUCURSAL DEMO B",
+          2,
+          1
+        ],
+        [
+          "SUCURSAL DEMO C",
+          2,
+          1
+        ]
+      ],
+      "detalle_rows": 7
+    }
+  },
+  "altas_duplicadas": {
+    "inputs": {
+      "referidos": "referidos_ok.xlsx",
+      "altas": "altas_duplicadas.xlsx"
+    },
+    "validate": {
+      "altas": {
+        "status": "valid",
+        "row_count": 7
+      }
+    },
+    "run": {
+      "status": "succeeded_with_warnings",
+      "headline": {
+        "processed": 7,
+        "matched": 4,
+        "unmatched": 3
+      },
+      "issues": [
+        {
+          "code": "DUPLICATE_KEYS",
+          "severity": "warning",
+          "step_id": "cruce"
+        },
+        {
+          "code": "UNMATCHED_ROWS",
+          "severity": "warning",
+          "step_id": "cruce",
+          "count": 1,
+          "params": {
+            "side": "left",
+            "reason": "duplicate_key"
+          }
+        }
+      ],
+      "resumen_rows": [
+        [
+          "SUCURSAL DEMO A",
+          3,
+          2
+        ],
+        [
+          "SUCURSAL DEMO B",
+          2,
+          1
+        ],
+        [
+          "SUCURSAL DEMO C",
+          2,
+          1
+        ]
+      ],
+      "detalle_rows": 7
+    }
+  },
+  "referidos_encabezado_en_fila1": {
+    "inputs": {
+      "referidos": "referidos_encabezado_en_fila1.xlsx",
+      "altas": "altas_ok.xlsx"
+    },
+    "validate": {
+      "referidos": {
+        "status": "invalid",
+        "issues": [
+          {
+            "code": "HEADER_NOT_FOUND",
+            "severity": "blocking",
+            "input_id": "referidos"
+          }
+        ]
+      }
+    },
+    "run": {
+      "status": "failed",
+      "no_report": true
+    }
+  }
+}
