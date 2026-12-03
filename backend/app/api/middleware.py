@@ -9,6 +9,7 @@ from ..obs import correlation_id_var
 from ..services.errors import SAFE_MESSAGES
 
 UPLOAD_PATH = "/api/v1/uploads"
+INSPECT_PATH = "/api/v1/admin/recipes/inspect-excel"
 OVERHEAD = 1024 * 1024  # multipart: campos + boundaries
 ADMIN_PREFIX = "/api/v1/admin/"
 ADMIN_BODY_LIMIT = 512 * 1024 + 4096  # definición de receta (512 KB) + envoltorio
@@ -106,7 +107,7 @@ class CorrelationAndLimitMiddleware:
         scope.setdefault("state", {})["correlation_id"] = cid
         token = correlation_id_var.set(cid)
         too_large = {"v": False}
-        guarded = scope["method"] == "POST" and scope["path"] == UPLOAD_PATH
+        guarded = scope["method"] == "POST" and scope["path"] in (UPLOAD_PATH, INSPECT_PATH)
 
         async def send_wrapper(message):
             if message["type"] == "http.response.start":
@@ -125,7 +126,7 @@ class CorrelationAndLimitMiddleware:
                     "FILE_TOO_LARGE", cid, [{"field": "file", "code": "FILE_TOO_LARGE"}])}
             await send(message)
 
-        if scope["method"] in ("POST", "PUT") and scope["path"].startswith(ADMIN_PREFIX):
+        if not guarded and scope["method"] in ("POST", "PUT") and scope["path"].startswith(ADMIN_PREFIX):
             await self._admin_json(scope, receive, send, cid)
             correlation_id_var.reset(token)
             return

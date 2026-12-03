@@ -5,7 +5,7 @@ describe('catálogo de mensajes (ADR-0013)', () => {
   const all = [...ENGINE_CODES, ...API_CODES, ...CLIENT_CODES];
 
   it('cubre todos los códigos de la tabla del ADR', () => {
-    expect(all).toHaveLength(19 + 24 + 5);
+    expect(all).toHaveLength(19 + 25 + 5);
     for (const c of all) expect(KNOWN_CODES, c).toContain(c);
   });
 

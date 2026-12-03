@@ -347,7 +347,7 @@ def select_recipe_ids(recipe_key: str):
     return select(Recipe.id).where(Recipe.recipe_key == recipe_key)
 
 
-def get_artifact(db: Session, rt: Runtime, user: CurrentUser, execution_id: str, artifact_id: str
+def get_artifact(db: Session, rt: Runtime, user: CurrentUser, execution_id: str, artifact_id: str, *, audit_download: bool = True
                  ) -> tuple[Artifact, str, Any]:
     ex = get_visible(db, rt, user, execution_id)
     if not user.can_execute or ex.owner_user_id != user.id:
@@ -363,7 +363,8 @@ def get_artifact(db: Session, rt: Runtime, user: CurrentUser, execution_id: str,
         raise ApiError(410, "EXECUTION_EXPIRED")
     name = artifact_filename(_file_basename(ex.recipe_version), art.kind, ex.finished_at or ex.created_at,
                              ex.period_from, ex.period_to)
-    audit(db, "artifact.downloaded", "artifact", art.id, actor_user_id=user.id, sector_id=ex.sector_id,
-          data={"execution_id": ex.id, "kind": art.kind})
-    db.commit()
+    if audit_download:
+        audit(db, "artifact.downloaded", "artifact", art.id, actor_user_id=user.id, sector_id=ex.sector_id,
+              data={"execution_id": ex.id, "kind": art.kind})
+        db.commit()
     return art, name, path

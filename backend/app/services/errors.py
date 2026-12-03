@@ -12,6 +12,7 @@ SAFE_MESSAGES = {
     "UPLOAD_NOT_FOUND": "No encontramos ese archivo cargado.",
     "EXECUTION_NOT_FOUND": "No encontramos esa ejecución.",
     "ARTIFACT_NOT_FOUND": "No encontramos ese archivo para descargar.",
+    "PREVIEW_UNAVAILABLE": "No pudimos abrir la vista previa del resultado.",
     "RECIPE_VERSION_MISMATCH": "La versión del proceso cambió. Volvé a cargar los archivos.",
     "IDEMPOTENCY_CONFLICT": "Esta solicitud ya se usó con otros datos.",
     "UPLOAD_EXPIRED": "El archivo cargado venció. Volvé a cargarlo.",

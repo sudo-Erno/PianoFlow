@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from ...runtime import Runtime
 from ...schemas.requests import ExecutionCreateRequest
 from ...services import executions as svc
+from ...services.artifact_preview import read_preview
 from ...services.errors import ApiError
 from ...services.identity import CurrentUser
 from ...services.naming import content_disposition, to_local_iso
@@ -65,3 +66,22 @@ def download_artifact(execution_id: str, artifact_id: str, user: CurrentUser = D
     return FileResponse(path, media_type=XLSX, headers={
         "Content-Disposition": content_disposition(name), "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/executions/{execution_id}/artifacts/{artifact_id}/preview")
+def preview_artifact(
+    execution_id: str, artifact_id: str, response: Response,
+    sheet: str | None = Query(None, max_length=100),
+    offset: int = Query(0, ge=0, le=1_000_000),
+    page_size: int = Query(50, ge=1, le=100),
+    user: CurrentUser = Depends(current_user), db: Session = Depends(get_db),
+    rt: Runtime = Depends(get_runtime),
+):
+    eid = _uuid_or_404(execution_id, "EXECUTION_NOT_FOUND")
+    aid = _uuid_or_404(artifact_id, "ARTIFACT_NOT_FOUND")
+    art, _name, path = svc.get_artifact(db, rt, user, eid, aid, audit_download=False)
+    with rt.validation_sem:
+        preview = read_preview(path, sheet=sheet, offset=offset, page_size=page_size)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return {"artifact_id": art.id, "kind": art.kind, **preview}

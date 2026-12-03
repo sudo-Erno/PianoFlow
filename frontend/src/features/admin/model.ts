@@ -258,6 +258,7 @@ export function localIssues(def: RecipeDefinition): LocalIssue[] {
     if (!i.help.trim()) { /* advertencia, no bloqueo */ }
     if (i.sheet === undefined || i.sheet === '') out.push({ step: 2, path: `${p}.sheet`, message: `Falta indicar la hoja de «${nm(i.label, 'la fuente')}».` });
     if (!i.header_row || i.header_row < 1) out.push({ step: 2, path: `${p}.header_row`, message: `Falta indicar en qué fila están los títulos de «${nm(i.label, 'la fuente')}».` });
+    else if (!Number.isInteger(i.header_row)) out.push({ step: 2, path: `${p}.header_row`, message: 'La fila de títulos debe ser un número entero, contado desde 1.' });
     if (i.columns.length === 0) out.push({ step: 2, path: `${p}.columns`, message: `Agregá al menos una columna a «${nm(i.label, 'la fuente')}».` });
     if (i.multiple && !i.multiple.max_files) out.push({ step: 2, path: `${p}.multiple.max_files`, message: `Falta indicar la cantidad máxima de archivos de «${nm(i.label, 'la fuente')}».` });
     i.columns.forEach((c, cx) => colIssues(i, ix, c, cx, out));

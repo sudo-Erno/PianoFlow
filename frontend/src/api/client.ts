@@ -1,7 +1,7 @@
 import { clearAllDrafts } from '../lib/drafts';
 import type {
   Artifact, Execution, ExecutionCreateRequest, ExecutionCreated, ExecutionList,
-  Me, RecipeDetail, RecipeListItem, Upload, ApiErrorBody, ApiErrorDetail,
+  Me, RecipeDetail, RecipeListItem, Upload, ApiErrorBody, ApiErrorDetail, ArtifactPreview,
 } from './types';
 import type { RecipeDefinition } from './recipeDefinition';
 import type { AdminRecipe, AdminVersionView, ExcelInspection, ValidationResult } from './adminTypes';
@@ -110,6 +110,12 @@ export const api = {
 
   getExecution: (id: string, signal?: AbortSignal) =>
     json<Execution>(`/executions/${encodeURIComponent(id)}`, { signal }),
+
+  previewArtifact: (executionId: string, artifactId: string, params: { sheet?: string; offset?: number; pageSize?: number } = {}, signal?: AbortSignal) => {
+    const qs = new URLSearchParams({ offset: String(params.offset ?? 0), page_size: String(params.pageSize ?? 50) });
+    if (params.sheet !== undefined) qs.set('sheet', params.sheet);
+    return json<ArtifactPreview>(`/executions/${encodeURIComponent(executionId)}/artifacts/${encodeURIComponent(artifactId)}/preview?${qs}`, { signal });
+  },
 
   listExecutions: (params: { status?: string; cursor?: string | null; pageSize?: number } = {}, signal?: AbortSignal) => {
     const qs = new URLSearchParams();

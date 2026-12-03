@@ -144,6 +144,21 @@ table.cols .field { margin: 0; }
 .modal.wide { max-width: 640px; }
 textarea.json { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9rem; }
 .stale { opacity: 0.65; }
+.excel-import { border: 2px dashed var(--color-border); }
+.excel-source-setup { margin-block: var(--space-4); }
+.detected-columns td:last-child { max-width: 32rem; overflow-wrap: anywhere; font-weight: normal; }
+.detected-columns th[scope="row"] { min-width: 10rem; }
+.sample-confirmation { margin-block: var(--space-3); }
+.sample-confirmation.pending { padding: var(--space-3); border: 1px solid var(--color-warning-fg); border-radius: var(--radius); background: var(--color-warning-bg); }
+.sample-confirmation p { margin: 0 0 var(--space-2); }
+.field-attention { outline: 3px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius); scroll-margin-block: 6rem; }
+.result-preview { margin-block: var(--space-4); }
+.result-preview-scroll { max-height: 30rem; overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius); }
+.result-preview-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.93rem; }
+.result-preview-table th, .result-preview-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border); text-align: left; min-width: 8rem; max-width: 32rem; overflow-wrap: anywhere; }
+.result-preview-table thead th { position: sticky; top: 0; background: var(--color-primary); color: var(--color-on-primary); z-index: 1; }
+.result-preview-table tbody th { position: sticky; left: 0; background: var(--color-bg); min-width: 4rem; font-weight: normal; }
+.result-preview-table tbody tr:nth-child(even) td { background: var(--color-bg); }
 @media (max-width: 720px) {
   table.cols thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   table.cols, table.cols tbody, table.cols tr, table.cols td, table.cols th { display: block; width: 100%; }

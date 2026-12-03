@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { ColType, ColumnDef, DateFormat, InputDef } from '../../api/recipeDefinition';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { CheckField, ItemButtons, NumberField, RadioGroup, SelectField, TextField, useEditorCtx } from './fields';
 import { CleaningEditor } from './CleaningEditor';
 import { columnNameFromHeader, columnUsed, isReferenced, newId, renameFromLabel, slugId } from './model';
+import { ExcelSamplesUpload, ExcelSourceSetup, useWorkbookSamples } from './WorkbookSamples';
 
 const TYPES = [
   { value: 'string', label: 'Texto / Identificador' },
@@ -26,11 +27,16 @@ function newColumn(i: InputDef): ColumnDef {
 }
 
 function ColumnRow({ ix, cx, total }: { ix: number; cx: number; total: number }) {
-  const { def, change } = useEditorCtx();
+  const { def, change, focusRequest } = useEditorCtx();
+  const { samples } = useWorkbookSamples();
   const [editing, setEditing] = useState(false);
   const input = def.inputs[ix] as InputDef;
   const c = input.columns[cx] as ColumnDef;
+  const detected = !!samples[input.id];
   const p = `inputs.${ix}.columns.${cx}`;
+  useLayoutEffect(() => {
+    if (focusRequest && (focusRequest.path === p || focusRequest.path.startsWith(`${p}.`))) setEditing(true);
+  }, [focusRequest, p]);
   const set = (fn: (c: ColumnDef) => void) => change((d) => fn(d.inputs[ix]!.columns[cx]!));
   const move = (dir: -1 | 1) => change((d) => {
     const l = d.inputs[ix]!.columns; const j = cx + dir;
@@ -45,9 +51,9 @@ function ColumnRow({ ix, cx, total }: { ix: number; cx: number; total: number })
   const heading = c.header || `Columna ${cx + 1}`;
   return (
     <>
-      <tr data-testid={`col-${ix}-${cx}`}>
+      <tr data-testid={`col-${ix}-${cx}`} data-path={p}>
         <th scope="row">{cx + 1}</th>
-        <td><TextField path={`${p}.header`} label={`Título en el Excel de la columna ${cx + 1}`} hideLabel value={c.header} onChange={onHeader} /></td>
+        <td>{detected ? <strong>{c.header ?? c.name}</strong> : <TextField path={`${p}.header`} label={`Título en el Excel de la columna ${cx + 1}`} hideLabel value={c.header} onChange={onHeader} />}</td>
         <td><SelectField path={`${p}.type`} label={`Tipo de ${heading}`} hideLabel value={c.type} options={TYPES}
           onChange={(v) => set((col) => {
             col.type = v as ColType | undefined;
@@ -60,13 +66,13 @@ function ColumnRow({ ix, cx, total }: { ix: number; cx: number; total: number })
             Editar<span className="visually-hidden"> {heading}</span>
           </button>
           <ItemButtons name={heading} index={cx} total={total} noun="columna " onUp={() => move(-1)} onDown={() => move(1)}
-            onRemove={() => change((d) => { d.inputs[ix]!.columns.splice(cx, 1); })} />
+            onRemove={detected ? undefined : () => change((d) => { d.inputs[ix]!.columns.splice(cx, 1); })} />
         </td>
       </tr>
       {editing && (
         <tr><td colSpan={6}>
           <div className="subpanel">
-            <TextField path={`${p}.name`} label="Nombre en la receta" value={c.name} hint="Minúsculas, números y guion bajo. Para cruzar dos fuentes, la columna tiene que llamarse igual en ambas."
+            <TextField path={`${p}.name`} label="Nombre en la receta" value={c.name} hint="Se genera desde el título. En Combinaciones podés cruzar columnas de nombres diferentes eligiendo una de cada fuente."
               onChange={(v) => set((col) => { col.name = v; })} onBlur={() => set((col) => { col.name = slugId(col.name, 63) || col.name; })} />
             {c.type === 'decimal' && (
               <>
@@ -92,8 +98,10 @@ function ColumnRow({ ix, cx, total }: { ix: number; cx: number; total: number })
               </fieldset>
             )}
             {c.type === 'string' && (
-              <CleaningEditor legend="Limpieza del texto" value={c.normalize}
-                onChange={(v) => set((col) => { if (v) col.normalize = v; else delete col.normalize; })} />
+              <div data-path={`${p}.normalize`}>
+                <CleaningEditor legend="Limpieza del texto" value={c.normalize}
+                  onChange={(v) => set((col) => { if (v) col.normalize = v; else delete col.normalize; })} />
+              </div>
             )}
             <p className="hint">Obligatoria: el archivo tiene que tener esta columna. Puede estar vacía: se admiten filas sin valor. Las filas sin valor en una columna clave de un cruce se informan según lo que elijas en Combinaciones.</p>
           </div>
@@ -104,35 +112,39 @@ function ColumnRow({ ix, cx, total }: { ix: number; cx: number; total: number })
 }
 
 function SourceCard({ ix, total, onAsk }: { ix: number; total: number; onAsk: (ix: number) => void }) {
-  const { def, change, errors } = useEditorCtx();
+  const { def, change, errors, focusRequest } = useEditorCtx();
+  const { samples } = useWorkbookSamples();
   const [open, setOpen] = useState(true);
   const i = def.inputs[ix] as InputDef;
   const p = `inputs.${ix}`;
+  useLayoutEffect(() => {
+    if (focusRequest && (focusRequest.path === p || focusRequest.path.startsWith(`${p}.`))) setOpen(true);
+  }, [focusRequest, p]);
   const set = (fn: (i: InputDef) => void) => change((d) => fn(d.inputs[ix]!));
-  const nErr = errors.filter((e) => e.path.startsWith(`${p}.`) || e.path === p).length;
+  const sourceErrors = errors.filter((e) => e.path.startsWith(`${p}.`) || e.path === p);
+  const nPending = sourceErrors.filter((e) => e.code === 'SAMPLE_PENDING').length;
+  const nErr = sourceErrors.length - nPending;
   const move = (dir: -1 | 1) => change((d) => { const j = ix + dir; [d.inputs[ix], d.inputs[j]] = [d.inputs[j]!, d.inputs[ix]!]; });
   return (
-    <section className="card source" data-testid={`source-card-${ix}`} aria-label={`Fuente ${ix + 1}: ${i.label || 'sin nombre'}`}>
+    <section className="card source" data-testid={`source-card-${ix}`} data-path={p} tabIndex={-1} aria-label={`Fuente ${ix + 1}: ${i.label || 'sin nombre'}`}>
       <div className="source-head">
         <h3>
           <button type="button" className="link-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             Fuente {ix + 1} de {total}: {i.label || 'sin nombre'}
           </button>{' '}
           {nErr > 0 && <span className="badge tone-error">✖ {nErr} {nErr === 1 ? 'error' : 'errores'}</span>}
+          {nPending > 0 && <span className="badge tone-warning">{nPending} {nPending === 1 ? 'acción pendiente' : 'acciones pendientes'}</span>}
         </h3>
         <ItemButtons name={i.label || `fuente ${ix + 1}`} index={ix} total={total} noun="la fuente " onUp={() => move(-1)} onDown={() => move(1)} onRemove={() => onAsk(ix)} />
       </div>
       {open && (
         <>
           <TextField path={`${p}.label`} label="Nombre visible para el operador" required maxLength={60} value={i.label}
-            onChange={(v) => set((x) => { x.label = v; })} onBlur={() => change((d) => renameFromLabel(d, 'input', ix))} />
+            onChange={(v) => set((x) => { x.label = v; })} onBlur={() => { if (!samples[i.id]) change((d) => renameFromLabel(d, 'input', ix)); }} />
           <TextField path={`${p}.help`} label="Ayuda para el operador" maxLength={300} multiline value={i.help}
             hint="Se muestra en «¿Qué archivo tengo que subir?». Máximo 300 caracteres." onChange={(v) => set((x) => { x.help = v; })} />
           {!i.help.trim() && <p className="hint">⚠ El operador va a ver la zona de carga sin explicación.</p>}
-          <TextField path={`${p}.sheet`} label="Hoja del Excel" required value={typeof i.sheet === 'number' ? String(i.sheet) : i.sheet}
-            hint="Tiene que coincidir con el nombre de la pestaña, incluidas mayúsculas y espacios." onChange={(v) => set((x) => { x.sheet = v; })} />
-          <NumberField path={`${p}.header_row`} label="Fila donde están los títulos" required min={1} value={i.header_row}
-            hint="Contá desde arriba: 1 es la primera fila. No asumimos que sea la primera." onChange={(v) => set((x) => { x.header_row = v; })} />
+          <ExcelSourceSetup ix={ix} />
           <CheckField label="Acepta varios archivos" checked={!!i.multiple}
             hint="Todos los archivos tienen que tener la misma hoja, la misma fila de títulos y las mismas columnas. El operador los carga y se apilan en el orden en que los suba."
             onChange={(on) => set((x) => { if (on) x.multiple = { max_files: 20 }; else x.multiple = null; })} testId={`multiple-${ix}`} />
@@ -149,8 +161,9 @@ function SourceCard({ ix, total, onAsk }: { ix: number; total: number; onAsk: (i
               )}
             </div>
           )}
-          <h4>Columnas del archivo</h4>
-          {i.columns.length === 0 && <p>Todavía no definiste columnas. Agregá la primera.</p>}
+          <h4>Tipos y preprocesamiento de las columnas</h4>
+          <p className="hint">La limpieza de texto se aplica al leer cada archivo. En Combinaciones podés agregar pasos para limpiar o transformar los valores antes o después de cruzar.</p>
+          {i.columns.length === 0 && <p>{samples[i.id] ? 'Los tipos y las opciones de limpieza aparecen después de pulsar «Usar columnas seleccionadas» en esta fuente.' : 'Cargá una muestra para detectar columnas o agregalas manualmente.'}</p>}
           {i.columns.length > 0 && (
             <div className="table-wrap">
               <table className="cols">
@@ -162,7 +175,7 @@ function SourceCard({ ix, total, onAsk }: { ix: number; total: number; onAsk: (i
               </table>
             </div>
           )}
-          <button type="button" className="btn small" onClick={() => set((x) => { x.columns.push(newColumn(x)); })} data-testid={`add-column-${ix}`}>Agregar columna</button>
+          {!samples[i.id] && <button type="button" className="btn small" onClick={() => set((x) => { x.columns.push(newColumn(x)); })} data-testid={`add-column-${ix}`}>Agregar columna</button>}
         </>
       )}
     </section>
@@ -171,6 +184,7 @@ function SourceCard({ ix, total, onAsk }: { ix: number; total: number; onAsk: (i
 
 export function SourcesStep() {
   const { def, change, announce } = useEditorCtx();
+  const { samples, setSamples } = useWorkbookSamples();
   const [ask, setAsk] = useState<number | null>(null);
   function add() {
     change((d) => {
@@ -179,23 +193,26 @@ export function SourcesStep() {
     announce(`Fuente ${def.inputs.length + 1} agregada.`);
   }
   function remove(ix: number) {
+    const removedId = def.inputs[ix]!.id;
     change((d) => {
       const id = d.inputs[ix]!.id;
       d.inputs.splice(ix, 1);
       if (d.summary.processed_input === id) delete d.summary.processed_input;
     });
+    setSamples((cur) => { const next = { ...cur }; delete next[removedId]; return next; });
     setAsk(null);
     announce('Fuente quitada.');
   }
   const target = ask !== null ? def.inputs[ask] : undefined;
   return (
     <>
-      <p>Cada fuente es un archivo (o varios apilados) que el operador va a cargar.</p>
-      {def.inputs.length === 0 && <p data-testid="sources-empty">Todavía no definiste ninguna fuente. Agregá la primera para empezar.</p>}
-      {def.inputs.map((_, ix) => (
-        <SourceCard key={ix} ix={ix} total={def.inputs.length} onAsk={(k) => (isReferenced(def, def.inputs[k]!.id) ? setAsk(k) : remove(k))} />
+      <ExcelSamplesUpload />
+      <p>Cada fuente toma datos de una hoja de Excel. Podés cruzar hojas de distintos archivos o del mismo libro. Una fuente también puede aceptar varios archivos con la misma estructura para apilarlos.</p>
+      {def.inputs.length === 0 && <p data-testid="sources-empty">Todavía no definiste ninguna fuente. Cargá tus Excel de muestra para empezar.</p>}
+      {def.inputs.map((input, ix) => (
+        <SourceCard key={samples[input.id] ? input.id : ix} ix={ix} total={def.inputs.length} onAsk={(k) => (isReferenced(def, def.inputs[k]!.id) ? setAsk(k) : remove(k))} />
       ))}
-      <button type="button" className="btn" onClick={add} disabled={def.inputs.length >= 10} data-testid="add-source">Agregar fuente</button>
+      <button type="button" className="btn" onClick={add} disabled={def.inputs.length >= 10} data-testid="add-source">Agregar fuente manualmente</button>
       {target && (
         <ConfirmDialog title="Quitar fuente"
           message={`¿Quitar “${target.label || 'esta fuente'}”? Hay pasos o salidas que la usan y quedarán con errores.`}

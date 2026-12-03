@@ -359,15 +359,37 @@ Operador: propias. Admin/auditor: del sector. Las pruebas de borradores **no** a
 - Nombre: `{file_basename}_{período}_{AAAAMMDD-HHMM}.xlsx` y `inconsistencias_{file_basename}_{período}_{AAAAMMDD-HHMM}.xlsx`. Período: `AAAA-MM-DD` o `AAAA-MM-DD_a_AAAA-MM-DD`; se omite si es `null`. Hora en `America/Argentina/Buenos_Aires`, de `finished_at`.
 - Vencido → `410 EXECUTION_EXPIRED`. Cada descarga genera `audit_event` `artifact.downloaded`.
 
+### `GET /api/v1/executions/{execution_id}/artifacts/{artifact_id}/preview`
+
+Vista paginada de los valores del Excel generado, para consultar el resultado de una prueba dentro del editor. Usa los mismos permisos de ejecución, propietario, rol y artefacto que la descarga; no habilita acceso adicional a datos.
+
+Parámetros: `sheet` (nombre de hoja, opcional; predeterminada la primera), `offset` (filas de datos que se omiten, desde 0, máximo 1.000.000), `page_size` (1–100, predeterminado 50). La primera fila del Excel se interpreta como encabezado.
+
+```json
+{
+  "artifact_id": "…", "kind": "report",
+  "sheets": ["Resumen", "Detalle"], "sheet": "Resumen",
+  "columns": ["Código", "Importe"], "rows": [["000123", "1.234,50"]],
+  "offset": 0, "page_size": 50, "has_more": false,
+  "truncated_columns": false, "truncated_cells": false
+}
+```
+
+- Los valores se devuelven como texto para conservar ceros iniciales y los formatos básicos del archivo. No se evalúan fórmulas. Los números de fila de Excel se calculan como `offset + índice de fila + 2`.
+- Recorre secuencialmente la hoja hasta la página solicitada y una fila adicional para determinar `has_more`, sin contar el libro entero. Devuelve únicamente esa página. Lectura en modo de solo lectura, con el límite compartido de concurrencia de validación.
+- Respuesta JSON con `Cache-Control: no-store` y `X-Content-Type-Options: nosniff`, sin `Content-Disposition`. No se registra una descarga al consultar una vista previa.
+- Hasta 200 columnas y 500 caracteres por celda. `truncated_columns` y `truncated_cells` avisan de los recortes para que la UI los comunique. La descarga conserva el archivo completo.
+- Mismos `401/403/404/410` que la descarga. `422 VALIDATION_ERROR` para parámetros fuera de rango, `SHEET_NOT_FOUND` para una hoja inexistente y `PREVIEW_UNAVAILABLE` para un Excel que no puede leerse. Sin trazas, rutas ni contenido de celdas en los errores.
+
 ## 7. Salud
 
 `GET /api/v1/health` (sin auth): `{"status": "ok"}`. `GET /api/v1/health/ready` verifica DB (y Redis si `rq`): `200`/`503`. Sin detalles internos.
 
 ## 8. Administración de recetas (ADR-0015 §2 y §5)
 
-Prefijo `/api/v1/admin/recipes`. **Solo rol `admin`** (operador/auditor: `403`; sin identidad: `401`). El sector de la receta lo fija el servidor (el del admin); una receta de otro sector responde `404 RECIPE_NOT_FOUND` en todos los endpoints. `version` y `sector` del cuerpo se **ignoran**: el servidor los asigna y reescribe la definición guardada. Cuerpos: `{"definition": {...}}`. `recipe_id` (slug `^[a-z][a-z0-9_]{2,63}$`) es único global.
+Prefijo `/api/v1/admin/recipes`. Requiere el permiso **`recipes:admin`** (operadores y administradores, ADR-0017; auditor: `403`; sin identidad: `401`). El sector de la receta lo fija el servidor; una receta de otro sector responde `404 RECIPE_NOT_FOUND` en todos los endpoints. `version` y `sector` del cuerpo se **ignoran**: el servidor los asigna y reescribe la definición guardada. Cuerpos: `{"definition": {...}}`, salvo la inspección de muestras que usa multipart. `recipe_id` (slug `^[a-z][a-z0-9_]{2,63}$`) es único global.
 
-`multiple.max_files` de una entrada no puede superar `PIANOFLOW_MAX_ACTIVE_UPLOADS_PER_USER` (default 20): es error de validación `inputs.N.multiple.max_files` (`limit_exceeded`) en `validate`, en la vista, al probar y al publicar. Límites de cuerpo: 512 KB y 32 niveles de anidado en `POST/PUT /admin/*`.
+`multiple.max_files` de una entrada no puede superar `PIANOFLOW_MAX_ACTIVE_UPLOADS_PER_USER` (default 20): es error de validación `inputs.N.multiple.max_files` (`limit_exceeded`) en `validate`, en la vista, al probar y al publicar. Límites de cuerpo: 512 KB y 32 niveles de anidado en `POST/PUT /admin/*`, excepto `POST /admin/recipes/inspect-excel`, que usa el límite de bytes de carga y no se interpreta como JSON.
 
 Un borrador puede guardarse **incompleto o inválido** (alcanza con un objeto con `recipe_id` coherente, máx. 512 KB); probar y publicar exigen definición válida.
 
@@ -402,6 +424,7 @@ Un borrador puede guardarse **incompleto o inválido** (alcanza con un objeto co
 | `PUT /admin/recipes/{id}/versions/{v}` | `{definition}`; header **`If-Match: <definition_sha256>`** (con o sin comillas) | `200` vista con `validation` y nuevo `definition_sha256`. Sin `If-Match`: `422 VALIDATION_ERROR` (`field: "If-Match"`). Hash distinto: `409 EDIT_CONFLICT`. No borrador: `409 RECIPE_VERSION_IMMUTABLE`. `recipe_id` distinto del de la ruta: `422 RECIPE_INVALID` (`immutable`) |
 | `POST /admin/recipes/{id}/versions` | opcional `{"from_version": n}` (default: última publicada, o la última) | `201` nuevo `draft` (v = máx + 1), `Location`. `409 DRAFT_EXISTS` |
 | `POST /admin/recipes/validate` | `{definition}` | `200 {"valid": bool, "errors": [{path, code, message_es}]}`. No guarda nada |
+| `POST /admin/recipes/inspect-excel` | multipart: `file`, opcionales `sheet` y `header_row` (entero ≥ 1) | `200` hojas, encabezados y muestra de valores; ver detalle abajo. No requiere una receta guardada |
 | `DELETE /admin/recipes/{id}/versions/{v}` | | `204`, **borrado lógico** (ADR-0015 §5.7): la versión pasa a `discarded` (oculta: GET/PUT/publish → `404`), se borran los binarios de sus pruebas y las ejecuciones de prueba pasan a `expired`; las filas se conservan. El `recipe_id` **no** se libera. Repetir es idempotente (`204`). `409 RECIPE_VERSION_IMMUTABLE` si es `published`/`retired`; `409 TEST_IN_PROGRESS` |
 | `POST /admin/recipes/{id}/versions/{v}/publish` | | `200` vista (`published`); la publicada anterior pasa a `retired` en la misma transacción. Repetir es idempotente (`200`). `409 PUBLISH_REQUIREMENTS_NOT_MET` (ver tabla de errores); retirada: `409 RECIPE_VERSION_IMMUTABLE` |
 | `POST /admin/recipes/{id}/versions/{v}/retire` | | `200` vista (`retired`); repetir es idempotente. Si es borrador: `409 RECIPE_VERSION_MISMATCH` |
@@ -411,6 +434,28 @@ Un borrador puede guardarse **incompleto o inválido** (alcanza con un objeto co
 **Auditoría** (`audit_events`, solo ids y hashes; `recipe.published` incluye `test_execution_id`): `recipe.created`, `recipe.draft_updated`, `recipe.draft_discarded`, `recipe.test_executed`, `recipe.published`, `recipe.retired`.
 
 Una versión `published` o `retired` no se edita ni se borra nunca (`409 RECIPE_VERSION_IMMUTABLE`; además lo impide el trigger de la migración 0002).
+
+### Inspección de Excel de muestra
+
+`POST /api/v1/admin/recipes/inspect-excel` acepta un `.xlsx` por solicitud. Sin `sheet`, lista las hojas reales del libro (incluidas las ocultas, identificadas como tales). Con `sheet` y `header_row`, lee los encabezados en esa fila y hasta cinco filas siguientes. `sheet` es el nombre exacto seleccionado de la primera respuesta; no se infieren encabezados ni equivalencias de columnas.
+
+```json
+{
+  "filename": "ventas.xlsx",
+  "sheets": [{"name": "Portada", "index": 0, "hidden": false}, {"name": "Ventas", "index": 1, "hidden": false}],
+  "sheet": "Ventas",
+  "header_row": 3,
+  "columns": [{"header": "Operación", "letter": "A", "selectable": true, "reason": null, "sample": ["000123"]}],
+  "blank_headers": ["B"]
+}
+```
+
+- Sin lectura de encabezados: `columns` y `blank_headers` vacíos. Una fila sin títulos también devuelve listas vacías para permitir elegir otra fila.
+- Los títulos repetidos según la normalización del lector tienen `selectable: false, reason: "duplicate"` en todas sus apariciones; los títulos demasiado largos o con caracteres de control tienen `reason: "invalid"`. Las columnas sin título se informan por letra y no se pueden elegir.
+- Los valores de muestra son textos de hasta 120 caracteres. No se evalúan fórmulas. El frontend incorpora las nuevas columnas como texto y permite elegir sus tipos; al actualizar, conserva la configuración de las columnas existentes con el mismo encabezado normalizado.
+- Respuesta `Cache-Control: no-store`. Usa archivos temporales que se eliminan al finalizar, sin crear registros `uploads`, persistir muestras ni registrar valores de celdas. Reutiliza los controles de contenedor XLSX y el límite de concurrencia de validación.
+- `401/403` por identidad/permisos; `413 FILE_TOO_LARGE` por bytes; `422 FILE_NOT_XLSX`, `FILE_HAS_MACROS`, `FILE_CORRUPT`, `TOO_MANY_SHEETS`, `TOO_MANY_COLUMNS` (encabezados fuera de las primeras 200 columnas), `SHEET_NOT_FOUND`, `HEADER_NOT_FOUND` o `VALIDATION_ERROR` según el caso.
+- La configuración seleccionada se guarda en los campos existentes de la receta (`inputs[].sheet`, `header_row`, `columns`). Los archivos y las vistas previas solo se conservan en memoria durante la sesión del editor; probar y ejecutar siguen usando sus cargas independientes.
 
 ## 9. Modelo de datos (PostgreSQL; compatible SQLite para dev/tests)
 

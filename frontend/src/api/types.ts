@@ -150,6 +150,20 @@ export interface Artifact {
   size_bytes: number;
 }
 
+export interface ArtifactPreview {
+  artifact_id: string;
+  kind: 'report' | 'issues';
+  sheets: string[];
+  sheet: string;
+  columns: string[];
+  rows: string[][];
+  offset: number;
+  page_size: number;
+  has_more: boolean;
+  truncated_columns: boolean;
+  truncated_cells: boolean;
+}
+
 export interface ExecutionInput {
   input_id: string;
   label: string;

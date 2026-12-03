@@ -17,11 +17,12 @@ import { PublishStep, type TestRun } from './PublishStep';
 import { SourcesStep } from './SourcesStep';
 import { emptyDefinition, stepOfPath } from './model';
 import { useEditor } from './useEditor';
+import { WorkbookSamplesCtx, mergeWorkbookSampleErrors, workbookSampleErrors, type WorkbookSamples } from './WorkbookSamples';
 
 const STEP_NAMES = ['Datos generales', 'Fuentes', 'Combinaciones', 'Salidas', 'Revisar, probar y publicar'] as const;
 const STEP_HELP = [
   'Contanos cómo se llama el proceso y cómo se redondean los importes.',
-  '¿Qué archivos va a cargar el operador?',
+  'Cargá Excel de muestra, elegí sus hojas y la fila de títulos y seleccioná las columnas.',
   '¿Qué querés hacer con los archivos?',
   '¿Qué archivos va a descargar el operador?',
   'Revisá, probá con archivos de prueba y publicá.',
@@ -53,6 +54,9 @@ export function EditorPage() {
 function Editor({ initial, initialStep = 1 }: { initial: AdminVersionView | null; initialStep?: 1 | 5 }) {
   const ed = useEditor({ view: initial, def: initial ? initial.definition : emptyDefinition('', '', '') });
   const { def, view } = ed;
+  const [samples, setSamples] = useState<WorkbookSamples>({});
+  const sampleErrors = useMemo(() => workbookSampleErrors(def, samples), [def, samples]);
+  const errors = useMemo(() => mergeWorkbookSampleErrors(def, ed.errors, sampleErrors), [def, ed.errors, sampleErrors]);
   const readOnly = !!view && view.status !== 'draft';
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(initialStep);
   const [attempted, setAttempted] = useState<Set<number>>(new Set());
@@ -64,6 +68,7 @@ function Editor({ initial, initialStep = 1 }: { initial: AdminVersionView | null
   const [published, setPublished] = useState<AdminVersionView | null>(null);
   const [leave, setLeave] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [focusRequest, setFocusRequest] = useState<{ path: string }>();
   const navigate = useNavigate();
   const h2 = useFocusHeading<HTMLHeadingElement>(`${step}-${advanced}`);
 
@@ -76,7 +81,7 @@ function Editor({ initial, initialStep = 1 }: { initial: AdminVersionView | null
 
   const isAttempted = (n: number) => attempted.has(n);
   const ctx: EditorCtxValue = useMemo(() => ({
-    def, change: ed.change, errors: ed.errors, readOnly,
+    def, change: ed.change, errors, readOnly, focusRequest,
     visible: (path) => {
       if (attempted.has(stepOfPath(path))) return true;
       for (const t of touched) if (path === t || path.startsWith(`${t}.`) || t.startsWith(`${path}.`)) return true;
@@ -84,9 +89,9 @@ function Editor({ initial, initialStep = 1 }: { initial: AdminVersionView | null
     },
     touch: (path) => setTouched((t) => (t.has(path) ? t : new Set(t).add(path))),
     announce: setAnnounce,
-  }), [def, ed.change, ed.errors, readOnly, attempted, touched]);
+  }), [def, ed.change, errors, readOnly, attempted, touched, focusRequest]);
 
-  const stepErrors = (n: number) => (n <= 4 ? ed.errorsByStep[n] ?? [] : []);
+  const stepErrors = (n: number) => n <= 4 ? errors.filter((e) => stepOfPath(e.path) === n) : [];
   const stepIcon = (n: number) => {
     if (n === 5 || !visited.has(n)) return { icon: '', text: '' };
     const c = stepErrors(n).length;
@@ -95,6 +100,13 @@ function Editor({ initial, initialStep = 1 }: { initial: AdminVersionView | null
 
   async function goStep(n: 1 | 2 | 3 | 4 | 5): Promise<boolean> {
     if (n === step && !advanced) return true;
+    if (!readOnly && n > 2 && sampleErrors.length) {
+      setStep(2);
+      setAdvanced(false);
+      setAttempted((a) => new Set(a).add(2));
+      setAnnounce('Completá la selección de columnas de los Excel de muestra antes de continuar.');
+      return false;
+    }
     if (!readOnly && ed.dirty) {
       // La receta nueva se crea recién cuando datos generales está completo.
       if (!view && stepErrors(1).some((e) => e.path === 'recipe_id' || e.path === 'display_name' || e.path === 'description')) {
@@ -112,11 +124,40 @@ function Editor({ initial, initialStep = 1 }: { initial: AdminVersionView | null
 
   const blockers = stepErrors(step);
   const nextBlocked = step <= 4 && blockers.length > 0;
+  const onlyPending = blockers.length > 0 && blockers.every((e) => e.code === 'SAMPLE_PENDING');
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    let highlighted: HTMLElement | undefined;
+    let clearHighlight: ReturnType<typeof setTimeout> | undefined;
+    // Los paneles de la fuente y la columna se abren antes de buscar el control en el DOM.
+    const timer = setTimeout(() => {
+      let path = focusRequest.path;
+      while (path) {
+        const el = Array.from(document.querySelectorAll<HTMLElement>('[data-path]')).find((node) => node.dataset.path === path);
+        if (el) {
+          const selector = 'input:not([disabled]):not([type="file"]),select:not([disabled]),textarea:not([disabled]),button:not([disabled])';
+          const control = el.matches(selector) ? el : el.querySelector<HTMLElement>(selector) ?? el;
+          if (!control.matches('input,select,textarea,button') && !control.hasAttribute('tabindex')) control.tabIndex = -1;
+          control.focus({ preventScroll: true });
+          highlighted = control.closest<HTMLElement>('.sample-confirmation, .field') ?? el;
+          highlighted.classList.add('field-attention');
+          control.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+          clearHighlight = setTimeout(() => highlighted?.classList.remove('field-attention'), 4000);
+          return;
+        }
+        const dot = path.lastIndexOf('.');
+        path = dot > 0 ? path.slice(0, dot) : '';
+      }
+    }, 0);
+    return () => { clearTimeout(timer); clearTimeout(clearHighlight); highlighted?.classList.remove('field-attention'); };
+  }, [focusRequest]);
 
   async function next() {
     if (nextBlocked) {
       setAttempted((a) => new Set(a).add(step));
-      setAnnounce(`Hay ${blockers.length} ${blockers.length === 1 ? 'error' : 'errores'} para corregir en este paso.`);
+      setAnnounce(onlyPending ? `Hay ${blockers.length} ${blockers.length === 1 ? 'acción pendiente' : 'acciones pendientes'} antes de continuar.`
+        : `Hay ${blockers.length} ${blockers.length === 1 ? 'error' : 'errores'} para corregir en este paso.`);
       document.getElementById('resumen-errores')?.focus();
       return;
     }
@@ -124,13 +165,7 @@ function Editor({ initial, initialStep = 1 }: { initial: AdminVersionView | null
   }
 
   function gotoField(path: string) {
-    let p = path;
-    while (p) {
-      const el = document.querySelector<HTMLElement>(`[data-path="${CSS.escape(p)}"]`);
-      if (el) { (el.matches('input,select,textarea') ? el : el.querySelector<HTMLElement>('input,select,textarea,button') ?? el).focus(); return; }
-      const i = p.lastIndexOf('.');
-      p = i > 0 ? p.slice(0, i) : '';
-    }
+    setFocusRequest({ path });
   }
 
   async function newVersionFrom() {
@@ -159,6 +194,7 @@ function Editor({ initial, initialStep = 1 }: { initial: AdminVersionView | null
 
   const conflict = ed.conflict;
   return (
+    <WorkbookSamplesCtx.Provider value={{ samples, setSamples }}>
     <EditorCtx.Provider value={ctx}>
       <p className="step-label">{view ? `Borrador v${view.version}` : 'Nueva receta'}{readOnly ? ` · ${view?.status === 'published' ? 'Publicada' : view?.status === 'discarded' ? 'Descartado' : 'Retirada'}` : ''}</p>
       <div className="editor-bar">
@@ -209,10 +245,12 @@ function Editor({ initial, initialStep = 1 }: { initial: AdminVersionView | null
           <h2 ref={h2} tabIndex={-1} data-testid="step-title">Paso {step} de 5 · {STEP_NAMES[step - 1]}</h2>
           <p>{STEP_HELP[step - 1]}</p>
           {isAttempted(step) && blockers.length > 0 && (
-            <div role="alert" id="resumen-errores" tabIndex={-1} className="alert tone-error" data-testid="error-summary-step">
-              <span aria-hidden="true">✖</span>
+            <div role="alert" id="resumen-errores" tabIndex={-1} className={`alert ${onlyPending ? 'tone-warning' : 'tone-error'}`} data-testid="error-summary-step">
+              <span aria-hidden="true">{onlyPending ? 'ℹ' : '✖'}</span>
               <div>
-                <p className="alert-title">Hay {blockers.length} {blockers.length === 1 ? 'cosa' : 'cosas'} para corregir en este paso:</p>
+                <p className="alert-title">{onlyPending
+                  ? `Hay ${blockers.length} ${blockers.length === 1 ? 'acción pendiente' : 'acciones pendientes'} antes de continuar:`
+                  : `Hay ${blockers.length} ${blockers.length === 1 ? 'cosa' : 'cosas'} para corregir en este paso:`}</p>
                 <ul>{blockers.map((e, i) => <li key={i}>{e.message_es} <button type="button" className="link-btn" onClick={() => gotoField(e.path)}>Ir al campo</button></li>)}</ul>
               </div>
             </div>
@@ -243,6 +281,7 @@ function Editor({ initial, initialStep = 1 }: { initial: AdminVersionView | null
       )}
       {conflict && <ConflictDialog ed={ed} />}
     </EditorCtx.Provider>
+    </WorkbookSamplesCtx.Provider>
   );
 }
 

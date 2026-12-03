@@ -41,7 +41,7 @@ export const API_CODES = [
   'JOB_FAILED', 'EXECUTION_EXPIRED', 'UPLOAD_EXPIRED', 'UPLOAD_INVALID', 'UPLOAD_NOT_FOUND', 'RECIPE_NOT_FOUND',
   'RECIPE_VERSION_MISMATCH', 'RECIPE_INVALID', 'RECIPE_VERSION_IMMUTABLE', 'EXECUTION_NOT_FOUND', 'ARTIFACT_NOT_FOUND',
   'IDEMPOTENCY_CONFLICT', 'TOO_MANY_ACTIVE_EXECUTIONS', 'TOO_MANY_ACTIVE_UPLOADS', 'RECIPE_ID_TAKEN', 'EDIT_CONFLICT', 'DRAFT_EXISTS', 'PUBLISH_REQUIREMENTS_NOT_MET', 'TEST_IN_PROGRESS', 'QUEUE_UNAVAILABLE', 'VALIDATION_ERROR', 'BAD_REQUEST',
-  'INTERNAL_ERROR', 'NOT_AUTHORIZED',
+  'INTERNAL_ERROR', 'NOT_AUTHORIZED', 'PREVIEW_UNAVAILABLE',
 ] as const;
 
 export const CLIENT_CODES = [
@@ -93,6 +93,7 @@ const colText = (p: P) => (p.column ? ` en la columna ${q(p.column)}` : '');
 const nRows = (n: number) => `${formatNumber(n)} ${plural(n, 'registro', 'registros')}`;
 
 const TEMPLATES: Record<string, Template> = {
+  PREVIEW_UNAVAILABLE: () => 'No pudimos abrir la vista previa. Reintentá; si el problema sigue, avisá a soporte.',
   // Motor
   FILE_NOT_XLSX: (p) =>
     `${theFile(p)} no es un Excel .xlsx. Guardalo como «Libro de Excel (.xlsx)» o volvé a exportarlo desde el sistema y cargalo de nuevo${inSource(p)}.`,

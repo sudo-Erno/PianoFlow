@@ -20,6 +20,7 @@ Los nombres de botones y pantallas de esta guía corresponden a la aplicación a
 10. [Práctica guiada con archivos de ejemplo](#10-práctica-guiada-con-archivos-de-ejemplo)
 11. [Resolver problemas frecuentes](#11-resolver-problemas-frecuentes)
 12. [Lista de control para cada ejecución](#12-lista-de-control-para-cada-ejecución)
+13. [Crear una receta a partir de tus Excel](#13-crear-una-receta-a-partir-de-tus-excel)
 
 ## 1. Qué hace PianoFlow
 
@@ -467,3 +468,84 @@ No hace falta copiar datos de clientes para explicar el problema. Si soporte nec
 - [ ] Descargué y abrí el reporte final, si se generó.
 - [ ] Comprobé las hojas y cifras que necesita mi tarea.
 - [ ] Guardé los resultados en la ubicación indicada y puedo identificar la ejecución en el historial.
+
+## 13. Crear una receta a partir de tus Excel
+
+Si tenés habilitada la sección **Recetas**, podés preparar un proceso para usarlo después desde **Procesos**. Para hacerlo, necesitás conocer qué datos relacionar y qué resultado espera tu sector.
+
+### 13.1 Iniciar la receta
+
+1. Entrá en **Recetas** y hacé clic en **Nueva receta**.
+2. Completá el nombre y la descripción del proceso.
+3. Elegí la forma de redondear los importes según lo acordado con el sector.
+4. Hacé clic en **Siguiente** para abrir **Fuentes**.
+
+### 13.2 Cargar Excel y elegir las hojas
+
+1. Hacé clic en **Cargar Excel de muestra** y elegí uno o varios archivos `.xlsx`.
+2. PianoFlow lee sus hojas y crea una tarjeta por archivo.
+3. En cada tarjeta, elegí **Hoja del Excel**. Los nombres aparecen en una lista: no tenés que escribirlos.
+4. Indicá la **Fila donde están los títulos**. Por ejemplo, si hay dos filas de presentación y los nombres de las columnas están en la tercera, escribí **3**. PianoFlow toma los datos desde la fila 4 hacia abajo.
+5. Esperá a que aparezcan las columnas detectadas y los ejemplos de datos.
+6. Marcá las columnas que necesitás y desmarcá las demás. También podés usar **Seleccionar todas** o **Desmarcar todas**.
+7. Hacé clic en **Usar columnas seleccionadas**.
+8. Repetí la selección para cada archivo.
+
+**Ver columnas seleccionadas todavía no confirma la selección.** Si aparece **«Falta confirmar la selección»**, pulsá **Usar columnas seleccionadas** en esa fuente. La tarjeta indica una **acción pendiente**, no un error en los datos del Excel. Después de confirmar, aparecen los tipos y las opciones de preprocesamiento y se elimina ese aviso.
+
+Si intentás avanzar con algo pendiente, el resumen indica qué hacer y en qué archivo. **Ir al campo** abre la fuente o el panel de la columna si está plegado, desplaza la pantalla hasta el control correspondiente y lo resalta.
+
+Para trabajar con dos hojas del mismo libro, usá **Usar otra hoja de este Excel**. Se agrega una fuente con el mismo archivo: elegí la otra hoja e indicá su fila de títulos. Podés relacionar esas fuentes igual que las de archivos distintos.
+
+Si detectaste la fila equivocada, cambiá el número y revisá las nuevas columnas antes de aplicarlas. Si un título está repetido, corregilo en el Excel y usá **Cambiar Excel de muestra** para cargar la versión corregida. Las columnas sin título se omiten y se informa cuáles son.
+
+### 13.3 Revisar los tipos y el preprocesamiento
+
+Debajo de la selección aparece **Tipos y preprocesamiento de las columnas**.
+
+- Las columnas nuevas se incorporan como **Texto / Identificador**, para conservar códigos y ceros iniciales.
+- Para sumar o calcular importes, elegí **Importe / decimal** y, en **Editar**, indicá los decimales y separadores del archivo.
+- Para fechas, elegí **Fecha** y, en **Editar**, marcá los formatos aceptados.
+- Para cantidades enteras, elegí **Número entero**.
+- En las columnas de texto, **Editar → Limpieza del texto** permite quitar espacios, guiones u otros caracteres, cambiar mayúsculas y aplicar las demás limpiezas disponibles.
+
+La limpieza configurada en una columna se aplica al leer la fuente. Si volvés a detectar columnas, las que conservan su título mantienen sus tipos y limpiezas. Si quitás una columna que usan otros pasos o salidas, PianoFlow pide confirmación y vas a tener que corregir esas referencias.
+
+**Cargar varios Excel de muestra crea varias fuentes.** Si lo que necesitás es juntar varios archivos con la misma hoja y estructura en una sola fuente, activá **Acepta varios archivos** en esa fuente y configurá la cantidad máxima. Después, durante la prueba o ejecución, cargá allí todos los archivos que deban apilarse.
+
+### 13.4 Elegir las columnas para cruzar y transformar valores
+
+1. Avanzá a **Combinaciones**.
+2. Usá **Agregar paso → Cruzar**.
+3. Elegí la fuente principal y la fuente donde buscar los datos. Si ya agregaste una transformación, también podés elegir su resultado.
+4. Agregá una clave y elegí una columna de cada lado en las listas. Por ejemplo, **Documento** de una hoja y **CUIL** de otra, siempre que tu sector haya confirmado que representan el mismo dato. Los títulos no necesitan ser iguales; los tipos deben ser compatibles.
+5. Si necesitás limpiar los datos únicamente para encontrar coincidencias, usá **Limpiar solo para comparar…**. Esa opción conserva los valores originales en el reporte.
+6. Completá las preguntas sobre filas sin pareja, repeticiones y cantidad de coincidencias esperadas.
+7. Elegí qué columnas de la segunda fuente querés incorporar al resultado.
+
+Para transformar valores **antes del cruce**, agregá un paso **Limpiar valores** que use la fuente y elegí ese resultado como entrada del cruce. Para transformar valores **después**, agregá otro paso **Limpiar valores** cuya entrada sea el resultado del cruce. También siguen disponibles **Filtrar**, **Quitar duplicados**, **Calcular**, **Agregar columna fija** y **Completar vacíos**.
+
+Los pasos se ejecutan de arriba hacia abajo. Cada paso debe aparecer después de la fuente o el resultado que utiliza.
+
+### 13.5 Preparar el reporte, probar y publicar
+
+1. En **Salidas**, definí el nombre base del reporte, cómo mostrar los vacíos y las hojas que querés generar.
+2. En cada hoja de salida, elegí de qué fuente o paso toma los datos y agregá sus columnas desde la lista.
+3. Avanzá a **Revisar, probar y publicar** y guardá el borrador si hay cambios pendientes.
+4. Cargá los archivos de prueba en las zonas que muestra esa pantalla y ejecutá la prueba. Los Excel de muestra usados para detectar la estructura no reemplazan esta carga.
+5. Al terminar, PianoFlow abre automáticamente la **Vista previa del resultado**, dentro de la misma pantalla. Revisá el reporte y las inconsistencias sin tener que descargar los Excel. La prueba técnica no reemplaza la validación de las reglas y del resultado con el sector.
+6. Cuando la prueba de la versión actual sea satisfactoria y hayas revisado el resultado, usá **Publicar versión** y confirmá.
+
+En la vista previa:
+
+- **Archivo de la vista previa** permite alternar entre **Reporte final** e **Inconsistencias**.
+- **Hoja de la vista previa** permite elegir cualquier hoja del archivo generado.
+- La tabla muestra los encabezados, los valores y el número de fila de Excel. Las fechas, los importes y los porcentajes se presentan con sus formatos básicos.
+- **Filas siguientes / Filas anteriores** permiten recorrer los datos de a 50 filas. También podés desplazar la tabla horizontalmente para ver más columnas.
+- Si la vista previa no se puede cargar, usá **Reintentar vista previa**. Si la prueba pertenece a una versión anterior de la receta, aparece un aviso para que vuelvas a probar los cambios.
+
+Los botones de descarga siguen disponibles debajo de la tabla cuando necesitás guardar los archivos.
+
+La receta publicada queda disponible en **Procesos**. Las siguientes ejecuciones usan la hoja, fila de títulos y columnas que configuraste. Si dos fuentes usan hojas del mismo libro, durante la ejecución cargá ese libro en cada una de sus zonas.
+
+Los archivos de muestra y sus vistas previas se conservan mientras seguís en el editor, incluso al cambiar de paso. Si cerrás o actualizás la página, la receta guardada conserva su configuración; para volver a detectar hojas o columnas necesitás adjuntar una muestra nuevamente.

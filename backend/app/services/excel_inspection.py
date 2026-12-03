@@ -76,12 +76,13 @@ def inspect_excel(
             # No confiar en dimensiones declaradas: el lector recorre el XML con límites explícitos.
             ws.reset_dimensions()
             rows = list(ws.iter_rows(min_row=header_row, max_row=header_row + PREVIEW_ROWS,
-                                     max_col=limits.max_columns + 1, values_only=True))
+                                     max_col=16_384, values_only=True))
             if not rows:
                 raise ApiError(422, "HEADER_NOT_FOUND")
             headers = rows[0]
-            if headers[-1] is not None:
+            if any(v is not None and str(v).strip() for v in headers[limits.max_columns:]):
                 raise ApiError(422, "TOO_MANY_COLUMNS")
+            headers = headers[:limits.max_columns]
             normalized = Counter(norm_header(v) for v in headers if v is not None and str(v).strip())
             last = max((n for n, v in enumerate(headers) if v is not None and str(v).strip()), default=-1)
             for n in range(last + 1):

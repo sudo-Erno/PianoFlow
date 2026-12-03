@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import type { StepDef } from '../../api/recipeDefinition';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ItemButtons, SelectField, useEditorCtx } from './fields';
@@ -55,12 +55,16 @@ function FlowList() {
 }
 
 export function CombineStep() {
-  const { def, change, errors, announce, visible } = useEditorCtx();
+  const { def, change, errors, announce, visible, focusRequest } = useEditorCtx();
   const [open, setOpen] = useState<number | null>(null);
   const [menu, setMenu] = useState(false);
   const [blocked, setBlocked] = useState<string | null>(null);
   const [ask, setAsk] = useState<number | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    const ix = focusRequest ? /^steps\.(\d+)(?:\.|$)/.exec(focusRequest.path)?.[1] : undefined;
+    if (ix !== undefined) setOpen(Number(ix));
+  }, [focusRequest]);
   useEffect(() => { if (focusId) { document.getElementById(focusId)?.focus(); setFocusId(null); } }, [focusId, def.steps]);
 
   function add(op: (typeof NEW_STEPS)[number]['op']) {

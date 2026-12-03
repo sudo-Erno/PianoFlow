@@ -131,7 +131,22 @@ Sector                      Préstamos  (lo define tu usuario; no se elige)
 
 Acción primaria: «Siguiente» (habilitada con al menos una fuente; errores de la fuente impiden avanzar).
 
-Lista de fuentes (tarjetas plegables, hasta 10) con «Agregar fuente». Cada fuente es un archivo (o varios apilados) que el operador cargará.
+El recorrido principal empieza con **Cargar Excel de muestra** (selección de uno o varios archivos). Se genera una tarjeta por Excel, hasta 10 fuentes. Cada tarjeta permite:
+
+1. Elegir **Hoja del Excel** en un selector cuyos nombres provienen del libro cargado; las hojas ocultas se identifican.
+2. Escribir **Fila donde están los títulos** (contada desde 1). Se aclara que los datos empiezan en la fila siguiente.
+3. Ver automáticamente las columnas de esa fila y ejemplos de hasta cinco filas siguientes. La lectura se actualiza al cambiar la hoja o el encabezado y descarta respuestas atrasadas.
+4. Seleccionar columnas con casillas o **Seleccionar todas / Desmarcar todas**, y confirmar con **Usar columnas seleccionadas**.
+5. Ajustar los tipos y el preprocesamiento de las columnas seleccionadas. Las nuevas se incorporan como texto para preservar identificadores. Las columnas conservadas mantienen nombre interno, tipo y limpiezas; quitar columnas usadas por pasos o salidas requiere confirmación.
+6. Usar **Usar otra hoja de este Excel** para generar otra fuente con el mismo archivo de muestra, su propia hoja y su propia fila de títulos.
+
+No se puede avanzar a Combinaciones, Salidas o Publicación mientras una muestra no termine de leerse o su selección no esté aplicada. Los encabezados duplicados no se pueden seleccionar; los vacíos se omiten con un aviso. La receta guarda la configuración, no las celdas de muestra. Al volver entre pasos del editor se conserva la muestra; después de recargar la página hay que volver a adjuntarla si se quiere detectar otra estructura.
+
+La selección sin aplicar se presenta como **acción pendiente**, con un aviso junto al botón y el nombre de la fuente en el resumen. No se duplica con el error genérico de columnas vacías. **Ir al campo** abre la fuente y los ajustes de la columna cuando corresponde, enfoca el control indicado y lo resalta temporalmente. Los errores reales de lectura o estructura siguen mostrando su motivo y la acción para corregirlos.
+
+Las limpiezas de entrada, las limpiezas solo para comparar y los pasos de transformación antes/después de un cruce siguen disponibles. Un cruce ofrece las columnas elegidas de cada fuente, aunque sus títulos sean distintos.
+
+**Agregar fuente manualmente** conserva la alternativa de configuración sin muestra. El siguiente esquema describe esa alternativa y los ajustes de tipos compartidos con la importación:
 
 ```
 Paso 2 de 5 · Fuentes: ¿qué archivos va a cargar el operador?
@@ -397,7 +412,9 @@ Motivo: Falta una prueba exitosa con esta versión. Si cambiás algo tendrás qu
 ### 9.3 Resultado de la prueba
 - Estado de la prueba (mismo vocabulario que el operador): «Prueba terminada», «Prueba terminada con observaciones», «La prueba falló».
 - **Métricas por cruce**, una línea por cada cruce informado: «Cruce con turnos: 12 emparejadas, 2 sin coincidencia, 1 duplicada excluida (de 14 filas principales)». Se acompañan de las generales (recibidas, procesadas, emparejadas, sin coincidencia, duplicadas, observadas) y **«No disponible»** si el backend no informa una cifra. Los cruces no informados (`match_steps`) se listan como «No se informan al operador».
-- Descargas de prueba: reporte e inconsistencias (para que el analista compare con su reporte manual aprobado).
+- **Vista previa automática** al terminar la prueba: tabla con los datos del reporte generado, selector entre reporte/inconsistencias, selector de hoja y páginas de 50 filas. Muestra encabezados, números de fila de Excel y formatos básicos de fechas, importes y porcentajes. La tabla permite desplazamiento vertical y horizontal con teclado.
+- La vista previa lee el archivo de salida autorizado; no vuelve a ejecutar transformaciones. Diferencia estados de carga, hoja sin filas, error recuperable y resultado anterior a los últimos cambios. Si el procesamiento falla pero existe un archivo de inconsistencias, permite consultarlo en pantalla.
+- Descargas de prueba opcionales debajo de la vista previa: reporte e inconsistencias.
 - Texto fijo: «La prueba comprueba que la receta se ejecuta. No comprueba que el resultado coincida con el reporte aprobado: eso lo valida el sector.»
 - «Prueba terminada con observaciones» **habilita** publicar (ADR: `succeeded_with_warnings` cuenta) pero se muestra aviso: «La prueba terminó con observaciones. Revisalas antes de publicar.»
 - Si la definición cambió después de la prueba: el resultado se atenúa con la etiqueta «⚠ Prueba de una versión anterior de tus cambios. Volvé a probar.» (texto, no solo color).

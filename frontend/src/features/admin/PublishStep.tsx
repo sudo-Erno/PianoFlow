@@ -6,6 +6,7 @@ import type { ExecutionStatus, RecipeInput } from '../../api/types';
 import { Alert } from '../../components/Alert';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { JoinMetrics } from '../../components/JoinMetrics';
+import { ResultPreview } from '../../components/ResultPreview';
 import { UploadSection } from '../../components/UploadSection';
 import { formatCount } from '../../lib/format';
 import { clearDraft, getDraft, newKey } from '../../lib/drafts';
@@ -45,12 +46,17 @@ function TestRunPanel({ id, stale, onStatus }: { id: string; stale: boolean; onS
       <p data-testid="test-status" data-status={ex.status}><span aria-hidden="true">{st.icon}</span> <strong>{TEST_TITLES[ex.status] ?? st.label}</strong></p>
       {running && <p className="progress-line"><span className="spinner" aria-hidden="true" /> Estamos procesando la prueba. Podés salir y volver: sigue corriendo.</p>}
       {ex.status === 'succeeded_with_warnings' && <p>La prueba terminó con observaciones. Revisalas antes de publicar.</p>}
-      {!running && ex.status !== 'failed' && (
+      {!running && ex.status !== 'failed' && ex.status !== 'expired' && (
         <>
           <dl className="metrics">
             {m.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={v == null ? 'na' : undefined}>{formatCount(v)}</dd></div>)}
           </dl>
           {s?.joins && <JoinMetrics joins={s.joins} testId="test-joins" />}
+        </>
+      )}
+      {!running && ex.status !== 'expired' && ex.artifacts.length > 0 && (
+        <>
+          <ResultPreview key={ex.execution_id} executionId={ex.execution_id} artifacts={ex.artifacts} />
           <div className="actions">
             {ex.artifacts.map((a) => (
               <button key={a.artifact_id} type="button" className="btn small" aria-disabled={dl !== null || undefined}

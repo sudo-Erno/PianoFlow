@@ -12,6 +12,8 @@ export interface EditorCtxValue {
   touch: (path: string) => void;
   announce: (msg: string) => void;
   readOnly: boolean;
+  /** Solicitud nueva en cada salto desde el resumen; abre los paneles que contienen el campo. */
+  focusRequest?: { path: string };
 }
 export const EditorCtx = createContext<EditorCtxValue | null>(null);
 export function useEditorCtx(): EditorCtxValue {
