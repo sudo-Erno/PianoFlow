@@ -155,7 +155,7 @@ Claves con nombres distintos y limpieza solo para comparar (ADR-0016 §1):
 
 | Campo | Valores | Semántica |
 |---|---|---|
-| `on` | 1–5 elementos: `"col"` (mismo nombre en ambos lados) o `{left, right, compare?}` | Clave simple o compuesta; se pueden mezclar ambas formas. `left` existe en la izquierda y `right` en la derecha con **el mismo tipo** (si no, `type_mismatch`). `compare` (lista de `Normalizer`, solo columnas `string`) se aplica a ambos lados **solo para comparar**: los valores originales quedan intactos en el resultado. Si el valor comparado queda vacío cuenta como clave vacía (`EMPTY_KEY_VALUES`) |
+| `on` | 1–5 elementos: `"col"` (mismo nombre en ambos lados) o `{left, right, compare?, apply_to_result?}` | Clave simple o compuesta; se pueden mezclar ambas formas. `left` existe en la izquierda y `right` en la derecha con **el mismo tipo** (si no, `type_mismatch`). `compare` (lista de `Normalizer`, solo columnas `string`) se aplica a ambos lados para comparar. Sin `apply_to_result`, los valores originales quedan intactos en el resultado. Si el valor comparado queda vacío cuenta como clave vacía (`EMPTY_KEY_VALUES`) |
 | `how` | `inner` \| `left` | `left` conserva todas las filas de la izquierda; `inner` conserva solo las emparejadas. No hay `right`/`outer`/`cross` |
 | `cardinality` | `1:1` \| `1:N` \| `N:1` | Lado que debe tener clave única: `1:1` ambos, `1:N` izquierda, `N:1` derecha. `N:N` no existe |
 | `on_unmatched` | `report` \| `error` | Filas izquierdas sin pareja → `UNMATCHED_ROWS` con severidad `warning` (`report`) o `blocking` (`error`). En `inner` las filas se quitan del resultado pero **igual se reportan** |
@@ -163,6 +163,7 @@ Claves con nombres distintos y limpieza solo para comparar (ADR-0016 §1):
 | `right_columns` | columnas de la derecha a incorporar; default: todas menos las claves derechas | Si un nombre existe en ambos lados → error de receta (no hay sufijos automáticos). Una clave derecha con nombre distinto del izquierdo se puede pedir explícitamente |
 
 Reglas fijas:
+- `on[].apply_to_result` (booleano, default `false`, requiere `compare`) conserva las limpiezas de esa clave también en el resultado del cruce: transforma la clave izquierda y la derecha si fue pedida en `right_columns`. Se aplica una sola vez a los valores originales de cada columna, incluidas filas sin pareja; un resultado vacío pasa a nulo y emite `INVALID_VALUES` informativo (`reason=emptied_by_normalize`). No altera las fuentes ni otras columnas. Los pasos posteriores reciben los valores limpios. El serializador omite el campo cuando es falso, conservando los contratos y hashes de las recetas anteriores.
 - Duplicados, faltantes y cardinalidad se evalúan sobre la **clave comparada** (después de `compare`). Métricas e issues no cambian; `params.keys` y `column` usan los nombres izquierdos. Rutas de error: `type_mismatch` entre lados → `steps.N.on.I.right`; columna inexistente → `.left` o `.right` según el lado (en la forma string, `steps.N.on.I`); `compare` sobre columna no string → `steps.N.on.I.compare`.
 - Claves con algún componente nulo (o texto vacío) nunca emparejan; se reportan en `EMPTY_KEY_VALUES` (ADR-0013) con `params.side` y `params.keys`: severidad de `on_unmatched` (o blocking si es `error`) en la izquierda, `info` en la derecha. No se duplican en `UNMATCHED_ROWS`. En la lectura, una columna usada como clave en `join`/`deduplicate` con `allow_null: false` y celda vacía también emite `EMPTY_KEY_VALUES` (no `INVALID_VALUES`).
 - Filas de la derecha sin pareja → `UNMATCHED_ROWS` severidad `info`, `params.side = "right"`.
@@ -231,6 +232,8 @@ Reglas fijas:
 - `file_basename`: `^[a-z0-9_]{3,60}$`. La API construye el nombre de descarga: `{file_basename}_{período}_{AAAAMMDD-HHMM}.xlsx` (ver api-contract.md §6).
 - `sheets`: 1–10; `sheet_name` ≤ 31 caracteres, sin `[]:*?/\`; únicos. `sort_by?` (1–5 columnas del dataset, ascendente, nulos al final, orden estable) ordena las filas de la hoja de forma determinista.
 - `columns`: orden exacto de salida; `source` debe existir en el dataset; `number_format` de allowlist: `0`, `#,##0`, `#,##0.00`, `0.00`, `0.00%` (ADR-0018), `dd/mm/yyyy`, `@`.
+- `columns[].normalize?` (ADR-0019): lista ordenada de limpiezas para esa columna de texto, con la misma allowlist que las entradas. Se aplica al escribir el reporte, después del cruce, cálculos y ordenamiento, sin cambiar el dataset ni otras columnas u hojas. Por ejemplo: `{"source": "nombre", "header": "Nombre", "normalize": ["trim", "upper"]}`. No admite columnas numéricas o de fecha. Sin el campo, los valores no se transforman.
+- En el posprocesamiento, los nulos conservan `null_label` y un texto que queda vacío también usa esa etiqueta. Si un texto no vacío se vacía por una limpieza, se informa `INVALID_VALUES` con severidad `warning`, `reason=emptied_by_normalize`, `phase=output`, hoja, columna y cantidad, sin valores de celdas.
 - Los strings se escriben siempre como texto (`data_type = "s"`); valores que empiezan con `=`, `+`, `-`, `@` se escriben como texto literal, nunca como fórmula (ADR-0012).
 
 ### 6.1 `issues.xlsx` (formato fijo, generado por el motor)
@@ -300,7 +303,7 @@ Errores de receta (`RecipeDefinitionError`), dirigidos al administrador:
 4. `join`: cada par `left`/`right` existe y es del mismo tipo; `compare` solo sobre `string`; sin claves repetidas dentro de un lado; sin colisión de columnas no clave.
 5. `calculate`: profundidad ≤ 5; operandos numéricos; `scale` presente si `type=decimal`.
 6. `outputs`: datasets y columnas existen; `sheet_name` válidos y únicos.
-7. `normalize` (step y `compare`) solo sobre `string`; `into` sin colisiones; parámetros de cada limpieza válidos; `date_formats` y `number_format` dentro de allowlist.
+7. `normalize` (entrada, step, `compare` y columna de salida) solo sobre `string`; `into` sin colisiones; parámetros de cada limpieza válidos; `date_formats` y `number_format` dentro de allowlist.
 8. `limits.max_rows` ≤ límite global.
 9. `union`: esquemas compatibles; `multiple.source_column` sin colisión.
 

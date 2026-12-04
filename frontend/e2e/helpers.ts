@@ -28,7 +28,7 @@ export async function uploadOk(page: Page) {
 
 /** Pagina y devuelve la ejecucion mas reciente via API (misma sesion de desarrollo: op_demo). */
 export async function listExecutions(page: Page) {
-  const res = await page.request.get('http://localhost:5173/api/v1/executions?page_size=100', {
+  const res = await page.request.get('/api/v1/executions?page_size=100', {
     headers: { 'X-Dev-User': 'op_demo' },
   });
   expect(res.ok()).toBeTruthy();
@@ -57,7 +57,7 @@ export async function asUser(page: Page, user: DevUser) {
 
 /** Llamada directa a la API (sin pasar por la UI) con una identidad de desarrollo. */
 export async function apiCall(page: Page, user: DevUser, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, data?: unknown) {
-  const res = await page.request.fetch(`http://localhost:5173/api/v1${url}`, {
+  const res = await page.request.fetch(`/api/v1${url}`, {
     method, headers: { 'X-Dev-User': user }, data: data as never,
   });
   let body: any = null;

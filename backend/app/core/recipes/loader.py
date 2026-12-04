@@ -25,8 +25,9 @@ _TAGS = ALLOWED_OPS | {"not_null", "unique", "row_count_equals", "sum_equals"}
 def _path(loc: tuple[Any, ...]) -> str:
     out = ""
     prev: Any = None
-    for p in loc:
-        if isinstance(p, str) and isinstance(prev, int) and p in _TAGS:
+    for index, p in enumerate(loc):
+        # Solo omitir etiquetas de uniones discriminadas, nunca el campo real «normalize» de una columna.
+        if isinstance(p, str) and isinstance(prev, int) and p in _TAGS and index >= 2 and loc[index - 2] in ("steps", "rules"):
             prev = p
             continue
         p = p if isinstance(p, int) else clean_echo(str(p))
@@ -107,6 +108,9 @@ def _check_outputs(out: OutputSpec, schemas: Mapping[str, Schema | None], errors
             if c.source not in sch:
                 errors.append(RecipeErrorDetail(path=f"{p}.columns[{j}].source", code="unknown_column",
                                                 message=f"La columna «{c.source}» no existe en «{sh.dataset}»."))
+            elif c.normalize and sch[c.source].kind != "string":
+                errors.append(RecipeErrorDetail(path=f"{p}.columns[{j}].normalize", code="type_mismatch",
+                                                message=f"El posprocesamiento de «{c.header}» solo se aplica a columnas de texto o identificadores."))
 
 
 def _refs(step: Any) -> list[tuple[str, str]]:

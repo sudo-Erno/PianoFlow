@@ -11,11 +11,12 @@ export const MAX_KEYS = 5;
 export const keyLeft = (k: JoinKey): string => (typeof k === 'string' ? k : k.left);
 export const keyRight = (k: JoinKey): string => (typeof k === 'string' ? k : k.right);
 export const keyCompare = (k: JoinKey): Normalizer[] | undefined => (typeof k === 'string' ? undefined : k.compare);
+export const keyAppliesToResult = (k: JoinKey): boolean => typeof k !== 'string' && k.apply_to_result === true;
 /** Mismo nombre en ambos lados y sin limpieza para comparar → texto (compatible); si no, objeto. */
-export function makeKey(left: string, right: string, compare?: Normalizer[]): JoinKey {
+export function makeKey(left: string, right: string, compare?: Normalizer[], applyToResult = false): JoinKey {
   const cmp = compare?.length ? compare : undefined;
   if (left === right && left !== '' && !cmp) return left;
-  return cmp ? { left, right, compare: cmp } : { left, right };
+  return cmp ? { left, right, compare: cmp, ...(applyToResult ? { apply_to_result: true } : {}) } : { left, right };
 }
 /** Una clave de texto del mismo nombre en ambos lados (la que se marca con la casilla rápida). */
 export const isSameNameKey = (k: JoinKey, name: string) => keyLeft(k) === name && keyRight(k) === name;
@@ -278,6 +279,7 @@ export function localIssues(def: RecipeDefinition): LocalIssue[] {
       j.on.forEach((k, kx) => {
         need(keyLeft(k), `on.${kx}.left`, `Falta elegir la columna de ${datasetLabel(def, j.left) || 'los datos principales'} en la clave ${kx + 1} de «${n}».`);
         need(keyRight(k), `on.${kx}.right`, `Falta elegir la columna de ${datasetLabel(def, j.right) || 'el otro archivo'} en la clave ${kx + 1} de «${n}».`);
+        if (keyAppliesToResult(k)) need(keyCompare(k)?.length, `on.${kx}.apply_to_result`, `Elegí al menos una limpieza para aplicarla al resultado de la clave ${kx + 1} de «${n}».`);
         (keyCompare(k) ?? []).forEach((c, cx) => {
           const m = normalizerIssue(c);
           if (m) out.push({ step: 3, path: `${p}.on.${kx}.compare.${cx}`, message: `${m} (clave ${kx + 1} de «${n}»)` });
@@ -355,6 +357,14 @@ export function localIssues(def: RecipeDefinition): LocalIssue[] {
     else if (sh.sheet_name.length > 31) out.push({ step: 4, path: `${p}.sheet_name`, message: 'Excel no admite nombres de hoja de más de 31 caracteres.' });
     if (!sh.dataset) out.push({ step: 4, path: `${p}.dataset`, message: `Falta elegir los datos de la hoja «${nm(sh.sheet_name, String(sx + 1))}».` });
     if (sh.columns.length === 0) out.push({ step: 4, path: `${p}.columns`, message: `Agregá al menos una columna a la hoja «${nm(sh.sheet_name, String(sx + 1))}».` });
+    sh.columns.forEach((c, cx) => {
+      (c.normalize ?? []).forEach((rule, nx) => {
+        const message = normalizerIssue(rule);
+        if (message) out.push({ step: 4, path: `${p}.columns.${cx}.normalize.${nx}`, message: `${message} (posprocesamiento de «${c.header}»)` });
+      });
+      const type = sh.dataset ? sm.get(sh.dataset)?.find((col) => col.name === c.source)?.type : undefined;
+      if (c.normalize?.length && type && type !== 'string') out.push({ step: 4, path: `${p}.columns.${cx}.normalize`, message: `El posprocesamiento de «${c.header}» solo se aplica a columnas de texto o identificadores.` });
+    });
   });
   return out;
 }

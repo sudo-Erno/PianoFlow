@@ -29,6 +29,7 @@ interface P {
   version?: number;
   reason?: string;
   state?: string;
+  phase?: string;
 }
 
 export const ENGINE_CODES = [
@@ -130,8 +131,9 @@ const TEMPLATES: Record<string, Template> = {
   },
   EMPTY_FILE: (p) =>
     `${p.sheet ? `La hoja ${q(p.sheet)}` : 'El archivo'}${inFile(p)} no tiene datos para procesar. Cargá un archivo con registros.`,
-  INVALID_VALUES: (p) =>
-    `Hay ${plural(p.count, '1 valor no válido', `${formatNumber(p.count)} valores no válidos`)}${colText(p)}${inSheet(p)}${inFile(p)}${rowsText(p)}.${p.expected ? ` Se esperaba ${p.expected}.` : ''} Corregí el archivo de origen y volvé a cargarlo, o procesá y revisá «Inconsistencias».`,
+  INVALID_VALUES: (p) => p.phase === 'output' && p.reason === 'emptied_by_normalize'
+    ? `El posprocesamiento dejó ${plural(p.count, '1 celda vacía', `${formatNumber(p.count)} celdas vacías`)}${colText(p)}${inSheet(p)}. Revisá las reglas de esa columna en Salidas y volvé a probar la receta.`
+    : `Hay ${plural(p.count, '1 valor no válido', `${formatNumber(p.count)} valores no válidos`)}${colText(p)}${inSheet(p)}${inFile(p)}${rowsText(p)}.${p.expected ? ` Se esperaba ${p.expected}.` : ''} Corregí el archivo de origen y volvé a cargarlo, o procesá y revisá «Inconsistencias».`,
   EMPTY_KEY_VALUES: (p) =>
     `Hay ${plural(p.count, '1 fila', `${formatNumber(p.count)} filas`)} con ${p.column ? `la columna ${q(p.column)}` : 'un dato clave'} vacío${inSheet(p)}${inFile(p)}${rowsText(p)}. Van a figurar en «Inconsistencias».`,
   DUPLICATE_KEYS: (p) =>
@@ -242,6 +244,7 @@ function normalize(params: MessageParams, supportRefValue?: string): P {
     version: num(params.version),
     reason: str(params.reason),
     state: str(params.state),
+    phase: str(params.phase),
   };
 }
 

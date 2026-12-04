@@ -200,7 +200,8 @@ def run_recipe(
     artifacts: list[ArtifactFile] = []
     if status != RunStatus.FAILED:
         assert metrics is not None
-        counts = write_report(out_dir / "report.xlsx", recipe, datasets, ctx)
+        counts = write_report(out_dir / "report.xlsx", recipe, datasets, ctx, issues=issues)
+        status = _status(issues)
         metrics = metrics.model_copy(update={"headline": metrics.headline.model_copy(update={"output_rows": counts})})
         artifacts.append(_artifact(ArtifactKind.REPORT, out_dir / "report.xlsx", XLSX))
     write_issues(out_dir / "issues.xlsx", recipe, ctx, status, hashes, metrics, issues, collector.rows,

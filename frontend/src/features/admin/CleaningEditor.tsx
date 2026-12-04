@@ -17,6 +17,12 @@ const PARAM_HINT: Partial<Record<ParamKind, string>> = {
 
 const NO_PARAMS = NORMALIZER_CATALOG.filter((n) => n.params.length === 0);
 const WITH_PARAMS = NORMALIZER_CATALOG.filter((n) => n.params.length > 0);
+const REMOVE_HYPHENS: Normalizer = { fn: 'remove_chars', chars: '-' };
+
+const sameRule = (a: Normalizer, b: Normalizer) => {
+  const left = normalizerObj(a); const right = normalizerObj(b);
+  return [...new Set([...Object.keys(left), ...Object.keys(right)])].every((key) => left[key] === right[key]);
+};
 
 function newParamNormalizer(fn: string): Normalizer {
   switch (fn) {
@@ -27,7 +33,7 @@ function newParamNormalizer(fn: string): Normalizer {
   }
 }
 
-function ParamInput({ n, kind, onSet, label }: { n: Normalizer; kind: ParamKind; onSet: (v: string | number | undefined) => void; label: string }) {
+function ParamInput({ n, kind, onSet, label, path }: { n: Normalizer; kind: ParamKind; onSet: (v: string | number | undefined) => void; label: string; path?: string }) {
   const id = useId();
   const { readOnly } = useEditorCtx();
   const o = normalizerObj(n);
@@ -39,7 +45,7 @@ function ParamInput({ n, kind, onSet, label }: { n: Normalizer; kind: ParamKind;
       <label htmlFor={id}>{PARAM_LABEL[kind]}<span className="visually-hidden"> de la limpieza {label}</span></label>
       {PARAM_HINT[kind] && <p className="hint" id={`${id}-h`}>{PARAM_HINT[kind]}</p>}
       <input
-        id={id} type={numeric ? 'number' : 'text'} min={numeric ? 1 : undefined} disabled={readOnly} value={value}
+        id={id} data-path={path} type={numeric ? 'number' : 'text'} min={numeric ? 1 : undefined} disabled={readOnly} value={value}
         aria-describedby={PARAM_HINT[kind] ? `${id}-h` : undefined}
         maxLength={kind === 'char' ? 2 : kind === 'chars' ? 40 : numeric ? undefined : 100}
         onChange={(e) => onSet(numeric ? (e.target.value === '' ? 0 : Number(e.target.value)) : e.target.value)}
@@ -53,11 +59,12 @@ function ParamInput({ n, kind, onSet, label }: { n: Normalizer; kind: ParamKind;
  * que escribe el administrador. Nunca usa datos reales.
  */
 export function CleaningEditor(p: {
-  legend: string; value: Normalizer[] | undefined; onChange: (v: Normalizer[] | undefined) => void; hint?: string; testId?: string;
+  legend: string; value: Normalizer[] | undefined; onChange: (v: Normalizer[] | undefined) => void; hint?: string; testId?: string; path?: string; maxRules?: number;
 }) {
   const { readOnly, announce } = useEditorCtx();
   const id = useId();
   const list = p.value ?? [];
+  const maxRules = p.maxRules ?? 20;
   const [sample, setSample] = useState('');
   const emit = (next: Normalizer[]) => p.onChange(next.length ? next : undefined);
   const move = (i: number, d: -1 | 1) => {
@@ -74,20 +81,28 @@ export function CleaningEditor(p: {
   const preview = applyNormalizers(sample, list);
   const issues = list.map(normalizerIssue);
   return (
-    <fieldset className="field cleaning" data-testid={p.testId}>
+    <fieldset className="field cleaning" data-testid={p.testId} data-path={p.path}>
       <legend>{p.legend}</legend>
       {p.hint && <p className="hint">{p.hint}</p>}
       <p className="hint">Se aplican en el orden de la lista, de arriba hacia abajo.</p>
       <fieldset className="field">
         <legend>Limpiezas disponibles</legend>
+        <div className="field">
+          <label className="check">
+            <input type="checkbox" checked={list.some((n) => sameRule(n, REMOVE_HYPHENS))}
+              disabled={readOnly || (list.length >= maxRules && !list.some((n) => sameRule(n, REMOVE_HYPHENS)))}
+              onChange={(e) => emit(e.target.checked ? [...list, REMOVE_HYPHENS] : list.filter((n) => !sameRule(n, REMOVE_HYPHENS)))} /> Quitar guiones
+          </label>
+          <p className="hint">Ejemplo: “AB-001” → “AB001”</p>
+        </div>
         {NO_PARAMS.map((n) => (
           <div className="field" key={n.fn}>
             <label className="check">
               <input
-                type="checkbox" disabled={readOnly} checked={list.some((x) => normalizerFn(x) === n.fn)}
+                type="checkbox" disabled={readOnly || (list.length >= maxRules && !list.some((x) => normalizerFn(x) === n.fn))} checked={list.some((x) => normalizerFn(x) === n.fn)}
                 onChange={(e) => {
                   if (e.target.checked) emit([...list, n.fn as Normalizer]);
-                  else { const i = list.findIndex((x) => normalizerFn(x) === n.fn); emit(list.filter((_, j) => j !== i)); }
+                  else emit(list.filter((x) => normalizerFn(x) !== n.fn));
                 }}
               /> {n.label}
             </label>
@@ -97,7 +112,7 @@ export function CleaningEditor(p: {
         <p className="hint">Limpiezas con datos para completar (se pueden agregar más de una vez):</p>
         <div className="row-actions">
           {WITH_PARAMS.map((n) => (
-            <button key={n.fn} type="button" className="btn small" disabled={readOnly || list.length >= 20}
+            <button key={n.fn} type="button" className="btn small" disabled={readOnly || list.length >= maxRules}
               onClick={() => { emit([...list, newParamNormalizer(n.fn)]); announce(`Se agregó la limpieza ${n.label}.`); }}>
               Agregar: {n.label}
             </button>
@@ -112,10 +127,10 @@ export function CleaningEditor(p: {
               const info = catalogInfo(normalizerFn(n));
               const iss = issues[i];
               return (
-                <li key={i} data-testid={`cleaning-${i}`}>
+                <li key={i} data-testid={`cleaning-${i}`} data-path={p.path ? `${p.path}.${i}` : undefined}>
                   <strong>{i + 1}. {label(n)}</strong>
                   {info?.params.map((k) => (
-                    <ParamInput key={k} n={n} kind={k} label={`n.º ${i + 1}`} onSet={(v) => setParam(i, k, v)} />
+                    <ParamInput key={k} n={n} kind={k} path={p.path ? `${p.path}.${i}.${k}` : undefined} label={`n.º ${i + 1}`} onSet={(v) => setParam(i, k, v)} />
                   ))}
                   {iss && <p className="field-error" role="alert"><span aria-hidden="true">✖ </span>{iss}</p>}
                   <ItemButtons name={`n.º ${i + 1}`} noun="la limpieza " index={i} total={list.length} onUp={() => move(i, -1)} onDown={() => move(i, 1)}

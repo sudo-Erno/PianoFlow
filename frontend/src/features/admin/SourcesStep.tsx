@@ -62,6 +62,12 @@ function ColumnRow({ ix, cx, total }: { ix: number; cx: number; total: number })
         <td><CheckField label="Obligatoria" checked={c.required} onChange={(v) => set((col) => { col.required = v; })} /></td>
         <td><CheckField label="Puede estar vacía" checked={c.allow_null === true} onChange={(v) => set((col) => { col.allow_null = v; })} /></td>
         <td>
+          {c.type === 'string' && (
+            <button type="button" className="btn small" aria-expanded={editing} onClick={() => setEditing((e) => !e)}>
+              Preprocesar celdas<span className="visually-hidden"> de «{heading}»</span>
+              {!!c.normalize?.length && <span> ({c.normalize.length})</span>}
+            </button>
+          )}
           <button type="button" className="btn small" aria-expanded={editing} onClick={() => setEditing((e) => !e)}>
             Editar<span className="visually-hidden"> {heading}</span>
           </button>
@@ -99,7 +105,8 @@ function ColumnRow({ ix, cx, total }: { ix: number; cx: number; total: number })
             )}
             {c.type === 'string' && (
               <div data-path={`${p}.normalize`}>
-                <CleaningEditor legend="Limpieza del texto" value={c.normalize}
+                <CleaningEditor legend="Limpieza del texto" path={`${p}.normalize`} value={c.normalize}
+                  hint={`Preprocesamiento de «${heading}»: se aplica a sus celdas al leer el Excel, antes de cruzar. Las otras columnas conservan sus propias reglas.`}
                   onChange={(v) => set((col) => { if (v) col.normalize = v; else delete col.normalize; })} />
               </div>
             )}

@@ -168,12 +168,12 @@ export function RadioGroup(p: {
   );
 }
 
-export function CheckField(p: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string; testId?: string; disabled?: boolean }) {
+export function CheckField(p: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string; testId?: string; disabled?: boolean; path?: string }) {
   const { readOnly } = useEditorCtx();
   return (
     <div className="field">
       <label className="check">
-        <input type="checkbox" checked={p.checked} disabled={readOnly || p.disabled} onChange={(e) => p.onChange(e.target.checked)} data-testid={p.testId} /> {p.label}
+        <input type="checkbox" checked={p.checked} disabled={readOnly || p.disabled} onChange={(e) => p.onChange(e.target.checked)} data-testid={p.testId} data-path={p.path} /> {p.label}
       </label>
       {p.hint && <p className="hint">{p.hint}</p>}
     </div>

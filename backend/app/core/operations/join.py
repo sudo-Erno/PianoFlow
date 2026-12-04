@@ -219,6 +219,18 @@ def run(step: JoinStep, ctx: OpContext) -> StepOutput:
         ).select([_L, _R, ROW_COL, *left.schema, *rcols])
         out = pl.concat([out.with_columns(pl.col(_R).cast(pl.UInt32)), pad], how="vertical")
     out = out.sort([_L, _R], nulls_last=True).select(cols)
+    # La comparación usa claves temporales. Solo esta opción conserva su limpieza en la salida del cruce.
+    for key in step.on:
+        if not key.apply_to_result:
+            continue
+        for col in [key.left, *([key.right] if key.right in rcols else [])]:
+            before = out[col].to_list()
+            values = [None if (v := normalize_value(b, key.compare or [])) == "" else v for b in before]
+            emptied = sum(b not in (None, "") and v is None for b, v in zip(before, values, strict=True))
+            if emptied:
+                issues.append(Issue(code=IssueCode.INVALID_VALUES, severity=Severity.INFO, step_id=step.id,
+                                    column=col, count=emptied, params={"reason": "emptied_by_normalize"}))
+            out = out.with_columns(pl.Series(col, values, dtype=pl.String()))
 
     matched_left = len(matched_l_idx)
     unmatched_left = left.height - matched_left

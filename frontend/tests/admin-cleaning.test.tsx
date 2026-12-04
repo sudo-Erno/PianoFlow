@@ -76,7 +76,7 @@ describe('Cruzar con pares de columnas', () => {
     expect((sent.at(-1)!.steps[0] as { on: JoinKey[] }).on).toEqual([{ left: 'documento', right: 'nro_doc' }]);
   });
 
-  it('«Limpiar solo para comparar» con quitar caracteres «-» y aclaración de que el reporte no cambia', async () => {
+  it('«Limpiar las claves del cruce» con quitar caracteres «-» y limpieza aplicada al resultado', async () => {
     setup(base([emptyJoin()]));
     const u = userEvent.setup();
     await openStep3(u);
@@ -85,15 +85,40 @@ describe('Cruzar con pares de columnas', () => {
     const key = screen.getByTestId('key-0-0');
     await u.selectOptions(within(key).getByLabelText(/Columna en Ventas/), 'documento');
     await u.selectOptions(within(key).getByLabelText(/Columna en Bajas/), 'nro_doc');
-    await u.click(within(key).getByRole('button', { name: /Limpiar solo para comparar/ }));
-    expect(key).toHaveTextContent('Los valores originales no se modifican en el reporte');
+    await u.click(within(key).getByRole('button', { name: /Limpiar las claves del cruce/ }));
+    expect(key).toHaveTextContent('Para ver los valores limpios en el reporte');
     await u.click(within(key).getByRole('button', { name: 'Agregar: Quitar caracteres' }));
     expect(key).toHaveTextContent('escribí los caracteres a quitar, por ejemplo - . /');
     await u.type(within(key).getByLabelText(/Caracteres a quitar/), '-');
+    expect(within(key).getByRole('checkbox', { name: 'Aplicar también la limpieza al resultado' })).toBeChecked();
     await u.type(within(key).getByLabelText('Probá con un ejemplo'), '20-123');
     expect(within(key).getByTestId('cleaning-preview')).toHaveTextContent('Antes: “20-123” → Después: “20123”');
     await save(u);
-    expect((sent.at(-1)!.steps[0] as { on: JoinKey[] }).on).toEqual([{ left: 'documento', right: 'nro_doc', compare: [{ fn: 'remove_chars', chars: '-' }] }]);
+    expect((sent.at(-1)!.steps[0] as { on: JoinKey[] }).on).toEqual([{ left: 'documento', right: 'nro_doc', compare: [{ fn: 'remove_chars', chars: '-' }], apply_to_result: true }]);
+  });
+
+  it('una receta existente conserva la comparación original y permite elegir valores limpios en el resultado', async () => {
+    const j = { ...emptyJoin(), on: [{ left: 'documento', right: 'nro_doc', compare: [{ fn: 'remove_chars', chars: '-' }] }] } as RecipeDefinition['steps'][number];
+    setup(base([j]));
+    const u = userEvent.setup(); await openStep3(u);
+    await u.click(screen.getByTestId('edit-step-0'));
+    const key = screen.getByTestId('key-0-0');
+    const result = within(key).getByRole('checkbox', { name: 'Aplicar también la limpieza al resultado' });
+    expect(result).not.toBeChecked();
+    expect(within(key).getByRole('checkbox', { name: 'Quitar guiones' })).toBeChecked();
+    expect(within(key).queryByRole('button', { name: 'Quitar guiones' })).not.toBeInTheDocument();
+    expect(within(key).queryByRole('button', { name: 'Todo en MAYÚSCULAS' })).not.toBeInTheDocument();
+    await u.click(result);
+    await u.selectOptions(within(key).getByLabelText(/Columna en Ventas/), 'documento');
+    await save(u);
+    expect((sent.at(-1)!.steps[0] as { on: JoinKey[] }).on).toEqual([{ left: 'documento', right: 'nro_doc', compare: [{ fn: 'remove_chars', chars: '-' }], apply_to_result: true }]);
+    await u.click(result);
+    await save(u);
+    expect((sent.at(-1)!.steps[0] as { on: JoinKey[] }).on).toEqual(j.op === 'join' ? j.on : []);
+    await u.click(result);
+    await u.click(within(key).getByRole('checkbox', { name: 'Quitar guiones' }));
+    await save(u);
+    expect((sent.at(-1)!.steps[0] as { on: JoinKey[] }).on).toEqual([{ left: 'documento', right: 'nro_doc' }]);
   });
 
   it('los tipos incompatibles no aparecen como opción', async () => {
@@ -106,7 +131,7 @@ describe('Cruzar con pares de columnas', () => {
     await u.selectOptions(within(key).getByLabelText(/Columna en Ventas/), 'importe'); // entero
     const right = within(key).getByLabelText(/Columna en Bajas/);
     expect(within(right).getAllByRole('option').map((o) => o.textContent)).toEqual(['Elegí una opción', 'Código (número entero)']);
-    expect(within(key).queryByRole('button', { name: /Limpiar solo para comparar/ })).not.toBeInTheDocument();
+    expect(within(key).queryByRole('button', { name: /Limpiar las claves del cruce/ })).not.toBeInTheDocument();
   });
 
   it('el atajo «mismo nombre» y las claves con el mismo nombre se guardan como texto (compatibilidad)', () => {

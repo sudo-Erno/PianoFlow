@@ -144,7 +144,7 @@ describe('Fuentes desde Excel', () => {
     await u.click(screen.getByTestId('add-key-0'));
     await u.selectOptions(screen.getByRole('combobox', { name: /Columna en ventas/ }), 'documento');
     await u.selectOptions(screen.getByRole('combobox', { name: /Columna en turnos/ }), 'documento_externo');
-    expect(screen.getByRole('button', { name: /Limpiar solo para comparar/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Limpiar las claves del cruce/ })).toBeInTheDocument();
 
     const inspected = mock.calls.filter((c) => c.path === '/admin/recipes/inspect-excel').length;
     await u.click(screen.getByTestId('go-step-2'));

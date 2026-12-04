@@ -146,6 +146,8 @@ La selección sin aplicar se presenta como **acción pendiente**, con un aviso j
 
 Las limpiezas de entrada, las limpiezas solo para comparar y los pasos de transformación antes/después de un cruce siguen disponibles. Un cruce ofrece las columnas elegidas de cada fuente, aunque sus títulos sean distintos.
 
+En cada columna de texto, **Preprocesar celdas** abre directamente sus reglas de entrada. El editor de limpiezas ofrece una única lista de casillas para solo números, quitar guiones, mayúsculas, minúsculas y primera letra de cada palabra; no duplica esas opciones con botones. Cada columna conserva su lista independiente, orden de aplicación y ejemplo de antes/después.
+
 **Agregar fuente manualmente** conserva la alternativa de configuración sin muestra. El siguiente esquema describe esa alternativa y los ajustes de tipos compartidos con la importación:
 
 ```
@@ -212,6 +214,8 @@ Errores típicos (de `message_es`, ejemplos): «La columna “Importe” está r
 Estados: vacío («Todavía no definiste ninguna fuente. Agregá la primera para empezar.» [Agregar fuente]); fuente con errores muestra ✖ y cantidad en el encabezado plegado.
 
 ## 7. Paso 3 — Combinaciones
+
+En cada clave de texto, **Limpiar las claves del cruce…** abre el editor de casillas. **Aplicar también la limpieza al resultado** determina si el valor limpio se conserva en la salida del cruce y en los pasos posteriores. Al agregar reglas a una clave sin limpiezas, queda marcada; las recetas existentes mantienen su elección. Desmarcada, se conserva la comparación sobre valores limpios y el reporte muestra los originales. Las reglas que necesitan parámetros conservan los botones para agregar instancias configurables.
 
 Acción primaria: «Siguiente». Acción de lista: «Agregar paso».
 
@@ -369,6 +373,8 @@ Hojas del reporte                                        [ Agregar hoja ]
 - Hoja de **Inconsistencias**: el sistema la genera siempre; se muestra bloqueada («Se genera automáticamente: archivo, hoja, fila y motivo de cada registro a revisar. No se puede quitar.»).
 - Límite de longitud de nombre de hoja (31, Excel) validado en vivo: «Excel no admite nombres de hoja de más de 31 caracteres.»
 - Estado vacío: «Todavía no definiste ninguna hoja. Agregá al menos una para generar el reporte.»
+
+En **Salidas**, cada columna de texto incorporada al reporte ofrece **Posprocesar celdas** (ADR-0019). Configura `outputs.sheets[].columns[].normalize` para esa columna y esa hoja; no modifica el cruce ni otras salidas. Las reglas inválidas bloquean Siguiente en Salidas, y **Ir al campo** abre el panel y enfoca el parámetro a completar. **Quitar posprocesamiento** elimina solo las reglas de esa columna.
 
 ## 9. Paso 5 — Revisar, probar y publicar
 

@@ -8,7 +8,7 @@ import {
 } from './fields';
 import { CleaningEditor } from './CleaningEditor';
 import {
-  availableDatasets, datasetLabel, isReported, isSameNameKey, keyCompare, keyLeft, keyRight, makeKey, MAX_KEYS, renameFromLabel,
+  availableDatasets, datasetLabel, isReported, isSameNameKey, keyAppliesToResult, keyCompare, keyLeft, keyRight, makeKey, MAX_KEYS, renameFromLabel,
   schemaMap, setReported, slugId, stepName, uniqueName, type ColInfo,
 } from './model';
 
@@ -98,10 +98,11 @@ export function JoinForm({ ix }: { ix: number }) {
   const colLabel = (cs: ColInfo[], n: string) => cs.find((c) => c.name === n)?.label || n;
   const typeOf = (cs: ColInfo[], n: string) => cs.find((c) => c.name === n)?.type;
   const [cmpOpen, setCmpOpen] = useState<number[]>([]);
-  const setKey = (i: number, left: string, right: string, compare?: Normalizer[]) => set((x) => {
+  const setKey = (i: number, left: string, right: string, compare?: Normalizer[],
+    applyToResult = keyCompare(s.on[i]!)?.length ? keyAppliesToResult(s.on[i]!) : true) => set((x) => {
     const lt = typeOf(lc, left); const rt = typeOf(rc, right);
     const keepCmp = lt === 'string' && rt === 'string' ? compare : undefined;
-    x.on[i] = makeKey(left, right, keepCmp);
+    x.on[i] = makeKey(left, right, keepCmp, applyToResult);
   });
   const toggleSame = (name: string, on: boolean) => set((x) => {
     if (on) { if (x.on.length < MAX_KEYS && !x.on.some((k) => isSameNameKey(k, name))) x.on.push(makeKey(name, name)); }
@@ -142,12 +143,19 @@ export function JoinForm({ ix }: { ix: number }) {
                   {textOnly ? (
                     <>
                       <button type="button" className="btn small" aria-expanded={open} onClick={() => setCmpOpen((c) => (c.includes(i) ? c.filter((x) => x !== i) : [...c, i]))}>
-                        Limpiar solo para comparar…<span className="visually-hidden"> (clave {i + 1})</span>
+                        Limpiar las claves del cruce…<span className="visually-hidden"> (clave {i + 1})</span>
                       </button>
                       {open && (
-                        <CleaningEditor legend={`Limpiezas solo para comparar (clave ${i + 1})`} value={cmp}
-                          hint="Los valores originales no se modifican en el reporte: la limpieza solo se usa para decidir si dos filas coinciden."
-                          onChange={(v) => setKey(i, l, r, v)} />
+                        <>
+                          <CleaningEditor legend={`Limpiezas de la clave ${i + 1}`} value={cmp} path={`${p}.on.${i}.compare`} maxRules={10}
+                            hint={keyAppliesToResult(k)
+                              ? 'Se limpian ambas claves para encontrar coincidencias. Los valores limpios también se usan en el resultado del cruce y en los pasos siguientes.'
+                              : 'La limpieza se usa para encontrar coincidencias. Para ver los valores limpios en el reporte, marcá «Aplicar también la limpieza al resultado».'}
+                            onChange={(v) => setKey(i, l, r, v)} />
+                          {!!cmp?.length && <CheckField path={`${p}.on.${i}.apply_to_result`} label="Aplicar también la limpieza al resultado" checked={keyAppliesToResult(k)}
+                            hint="Si lo desmarcás, solo se limpian las claves para comparar y el reporte conserva los valores originales."
+                            onChange={(on) => setKey(i, l, r, cmp, on)} />}
+                        </>
                       )}
                     </>
                   ) : <p className="hint">Limpiar para comparar solo está disponible entre columnas de texto.</p>}
@@ -226,7 +234,8 @@ export function JoinForm({ ix }: { ix: number }) {
         onChange={(on) => change((d) => setReported(d, s.id, on))} />
       {s.left && s.right && s.on.length > 0 && s.on.every((k) => keyLeft(k) && keyRight(k)) && s.how && s.on_unmatched && s.on_duplicate_key && (
         <p className="summary-nl" data-testid={`join-summary-${ix}`}>
-          Por cada fila de {a} buscamos la fila de {b} con {s.on.map((k) => (keyLeft(k) === keyRight(k) ? `el mismo ${colLabel(lc, keyLeft(k))}` : `${colLabel(rc, keyRight(k))} igual a ${colLabel(lc, keyLeft(k))}`)).join(' y ')}{s.on.some((k) => keyCompare(k)?.length) ? ' (comparando valores limpios; el reporte conserva los originales)' : ''}.{' '}
+          Por cada fila de {a} buscamos la fila de {b} con {s.on.map((k) => (keyLeft(k) === keyRight(k) ? `el mismo ${colLabel(lc, keyLeft(k))}` : `${colLabel(rc, keyRight(k))} igual a ${colLabel(lc, keyLeft(k))}`)).join(' y ')}{s.on.some((k) => keyCompare(k)?.length) ? ' (comparando valores limpios)' : ''}.{' '}
+          {s.on.filter((k) => keyAppliesToResult(k)).map((k) => `La clave «${colLabel(lc, keyLeft(k))}» queda limpia también en el resultado. `).join('')}
           {s.how === 'left' ? 'Si no la encontramos, la fila se conserva' : 'Si no la encontramos, la fila no queda en el resultado'}
           {s.on_unmatched === 'report' ? ' y se informa en Inconsistencias.' : ', y se frena el proceso.'}{' '}
           {s.on_duplicate_key === 'report' ? `Si ${b} tiene el dato repetido, se avisa y se sigue.` : `Si ${b} tiene el dato repetido, se frena el proceso.`}
@@ -543,11 +552,11 @@ export function NormalizeForm({ ix }: { ix: number }) {
           }} />
       )}
       {chosen.length > 0 && shared && (
-        <CleaningEditor legend="Limpiezas (se aplican a todas las columnas elegidas)" value={s.columns[chosen[0] as string]}
+        <CleaningEditor legend="Limpiezas (se aplican a todas las columnas elegidas)" value={s.columns[chosen[0] as string]} path={`${p}.columns.${chosen[0]}`}
           onChange={(v) => set((x) => { for (const c of Object.keys(x.columns)) x.columns[c] = v ? JSON.parse(JSON.stringify(v)) : []; })} />
       )}
       {chosen.length > 0 && !shared && chosen.map((c) => (
-        <CleaningEditor key={c} legend={`Limpiezas de «${cs.find((k) => k.name === c)?.label ?? c}»`} value={s.columns[c]}
+        <CleaningEditor key={c} legend={`Limpiezas de «${cs.find((k) => k.name === c)?.label ?? c}»`} value={s.columns[c]} path={`${p}.columns.${c}`}
           onChange={(v) => set((x) => { x.columns[c] = v ?? []; })} />
       ))}
       {chosen.length > 0 && (

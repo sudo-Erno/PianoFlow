@@ -20,8 +20,9 @@ from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Alignment, Font, PatternFill
 
 from ..dataset import Dataset
-from ..issues import Issue, IssueDetail
+from ..issues import Issue, IssueCode, IssueDetail, Severity
 from ..messages import SEVERITY_LABELS, describe_detail_reason, describe_issue
+from ..normalizers import normalize_value
 from ..recipes.schema import Recipe
 from ..types import Metrics, RunContext, RunStatus
 
@@ -86,7 +87,8 @@ def _default_format(kind: str, scale: int) -> str | None:
     return None
 
 
-def write_report(path: Path, recipe: Recipe, datasets: Mapping[str, Dataset], ctx: RunContext) -> dict[str, int]:
+def write_report(path: Path, recipe: Recipe, datasets: Mapping[str, Dataset], ctx: RunContext,
+                 issues: list[Issue] | None = None) -> dict[str, int]:
     """Escribe report.xlsx; devuelve filas por hoja."""
     wb = Workbook(write_only=True)
     counts: dict[str, int] = {}
@@ -103,6 +105,17 @@ def write_report(path: Path, recipe: Recipe, datasets: Mapping[str, Dataset], ct
                 ws.column_dimensions[letter].width = min(max(len(col.header) + 4, 14), 40)
         ws.append([_text_cell(ws, c.header, header=True) for c in sheet.columns])
         lists = [ds.df[c.source].to_list() for c in sheet.columns]
+        for n, col in enumerate(sheet.columns):
+            if not col.normalize:
+                continue
+            before = lists[n]
+            # Cada columna de salida recibe su propia copia. No se alteran cruces ni otras hojas.
+            lists[n] = [None if (value := normalize_value(v, col.normalize)) == "" else value for v in before]
+            emptied = sum(b not in (None, "") and a is None for b, a in zip(before, lists[n], strict=True))
+            if emptied and issues is not None:
+                issues.append(Issue(code=IssueCode.INVALID_VALUES, severity=Severity.WARNING, column=col.header,
+                                    count=emptied, params={"reason": "emptied_by_normalize", "sheet": sheet.sheet_name,
+                                                          "phase": "output"}))
         types = [ds.schema[c.source] for c in sheet.columns]
         fmts = [c.number_format or _default_format(t.kind, t.scale) for c, t in zip(sheet.columns, types, strict=True)]
         for r in range(ds.height):

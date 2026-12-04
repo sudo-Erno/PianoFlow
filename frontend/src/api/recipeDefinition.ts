@@ -50,7 +50,7 @@ export interface InputDef {
 export interface StepBase { id: string; label?: string; description?: string }
 
 /** `"col"` (misma columna en ambos lados) o un par de columnas; `compare` limpia solo para comparar (ADR-0016 §1). */
-export type JoinKey = string | { left: string; right: string; compare?: Normalizer[] };
+export type JoinKey = string | { left: string; right: string; compare?: Normalizer[]; apply_to_result?: boolean };
 
 export interface JoinDef extends StepBase {
   op: 'join';
@@ -129,7 +129,7 @@ export interface OtherStepDef extends StepBase {
 
 export type StepDef = JoinDef | UnionDef | FilterDef | DedupDef | AggregateDef | CalculateDef | NormalizeDef | ConstantDef | FillNullDef | OtherStepDef;
 
-export interface OutputColumnDef { source: string; header: string; number_format?: NumberFormat }
+export interface OutputColumnDef { source: string; header: string; number_format?: NumberFormat; normalize?: Normalizer[] }
 export interface OutputSheetDef { dataset?: string; sheet_name: string; columns: OutputColumnDef[]; sort_by?: string[] }
 export interface OutputsDef { file_basename?: string; null_label?: string; sheets: OutputSheetDef[] }
 

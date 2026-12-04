@@ -507,7 +507,19 @@ Debajo de la selección aparece **Tipos y preprocesamiento de las columnas**.
 - Para sumar o calcular importes, elegí **Importe / decimal** y, en **Editar**, indicá los decimales y separadores del archivo.
 - Para fechas, elegí **Fecha** y, en **Editar**, marcá los formatos aceptados.
 - Para cantidades enteras, elegí **Número entero**.
-- En las columnas de texto, **Editar → Limpieza del texto** permite quitar espacios, guiones u otros caracteres, cambiar mayúsculas y aplicar las demás limpiezas disponibles.
+- En cada columna de texto, **Preprocesar celdas** abre las reglas que se aplican antes del cruce. Elegí solo las columnas que necesitás modificar; cada una tiene su propia configuración.
+
+Marcá las casillas de las limpiezas que necesitás, tanto para preprocesar como para posprocesar:
+
+| Opción | Ejemplo |
+|---|---|
+| **Dejar solo los números** | `00-123.4` → `001234`. Conserva los ceros iniciales. |
+| **Quitar guiones** | `AB-123` → `AB123`. Conserva las letras. |
+| **Pasar a mayúsculas** | `Ana Perez` → `ANA PEREZ`. |
+| **Pasar a minúsculas** | `ANA PEREZ` → `ana perez`. |
+| **Primera Letra En Mayúscula** | `aNA peREZ` → `Ana Perez`. |
+
+También podés quitar espacios o acentos, reemplazar texto, quitar caracteres específicos o conservar una cantidad de caracteres. Las reglas se aplican en el orden de la lista: podés moverlas o quitarlas. En **Probá con un ejemplo**, escribí un texto ficticio para ver el **Antes → Después**.
 
 La limpieza configurada en una columna se aplica al leer la fuente. Si volvés a detectar columnas, las que conservan su título mantienen sus tipos y limpiezas. Si quitás una columna que usan otros pasos o salidas, PianoFlow pide confirmación y vas a tener que corregir esas referencias.
 
@@ -519,13 +531,15 @@ La limpieza configurada en una columna se aplica al leer la fuente. Si volvés a
 2. Usá **Agregar paso → Cruzar**.
 3. Elegí la fuente principal y la fuente donde buscar los datos. Si ya agregaste una transformación, también podés elegir su resultado.
 4. Agregá una clave y elegí una columna de cada lado en las listas. Por ejemplo, **Documento** de una hoja y **CUIL** de otra, siempre que tu sector haya confirmado que representan el mismo dato. Los títulos no necesitan ser iguales; los tipos deben ser compatibles.
-5. Si necesitás limpiar los datos únicamente para encontrar coincidencias, usá **Limpiar solo para comparar…**. Esa opción conserva los valores originales en el reporte.
+5. Abrí **Limpiar las claves del cruce…** y marcá las casillas que necesitás, por ejemplo **Quitar guiones**. Al agregar limpiezas nuevas, **Aplicar también la limpieza al resultado** queda marcada: el valor limpio se usa tanto para cruzar como en el reporte y en los pasos siguientes. Si la desmarcás, la limpieza sirve solo para encontrar coincidencias y el reporte conserva el texto original.
 6. Completá las preguntas sobre filas sin pareja, repeticiones y cantidad de coincidencias esperadas.
 7. Elegí qué columnas de la segunda fuente querés incorporar al resultado.
 
 Para transformar valores **antes del cruce**, agregá un paso **Limpiar valores** que use la fuente y elegí ese resultado como entrada del cruce. Para transformar valores **después**, agregá otro paso **Limpiar valores** cuya entrada sea el resultado del cruce. También siguen disponibles **Filtrar**, **Quitar duplicados**, **Calcular**, **Agregar columna fija** y **Completar vacíos**.
 
 Los pasos se ejecutan de arriba hacia abajo. Cada paso debe aparecer después de la fuente o el resultado que utiliza.
+
+**Si una receta guardada muestra guiones en el resultado:** entrá en la clave del cruce, marcá **Aplicar también la limpieza al resultado**, guardá y volvé a probar. Las recetas anteriores conservan su configuración hasta que elijas cambiarla. En **Salidas**, comprobá que la hoja use el resultado del cruce o del paso de limpieza, en vez de la fuente original.
 
 ### 13.5 Preparar el reporte, probar y publicar
 
@@ -547,5 +561,17 @@ En la vista previa:
 Los botones de descarga siguen disponibles debajo de la tabla cuando necesitás guardar los archivos.
 
 La receta publicada queda disponible en **Procesos**. Las siguientes ejecuciones usan la hoja, fila de títulos y columnas que configuraste. Si dos fuentes usan hojas del mismo libro, durante la ejecución cargá ese libro en cada una de sus zonas.
+
+### 13.6 Posprocesar únicamente algunas columnas del resultado
+
+1. Entrá en **Salidas** y ubicá la hoja y la columna que querés modificar.
+2. En esa columna, hacé clic en **Posprocesar celdas**.
+3. Marcá las limpiezas que necesitás. Podés usar reglas diferentes para cada columna: por ejemplo, **Dejar solo los números** en un código y **Pasar a mayúsculas** en un nombre.
+4. Verificá el antes/después con un ejemplo. Para desactivar todas las reglas de esa columna, usá **Quitar posprocesamiento**.
+5. Guardá el borrador y volvé a probar la receta. La vista previa mostrará el resultado con esas reglas aplicadas.
+
+El posprocesamiento se aplica después de los cruces y cálculos, solo a esa columna de esa hoja. Las columnas sin reglas conservan sus valores. Si otra hoja usa el mismo resultado, podés dejarla sin posprocesar o configurarle otras reglas.
+
+Las limpiezas de texto se ofrecen para **Texto / Identificador**. Los importes y fechas conservan sus opciones de formato. Si una limpieza deja una celda sin ningún carácter, revisá la observación de la prueba antes de usar el reporte.
 
 Los archivos de muestra y sus vistas previas se conservan mientras seguís en el editor, incluso al cambiar de paso. Si cerrás o actualizás la página, la receta guardada conserva su configuración; para volver a detectar hojas o columnas necesitás adjuntar una muestra nuevamente.

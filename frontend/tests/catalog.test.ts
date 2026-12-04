@@ -37,4 +37,12 @@ describe('catálogo de mensajes (ADR-0013)', () => {
     const t = getMessage('MISSING_COLUMNS', { columns: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] });
     expect(t).toContain('y 2 más');
   });
+
+  it('ubica los vacíos causados por el posprocesamiento en las reglas de Salidas', () => {
+    const text = getMessage('INVALID_VALUES', { phase: 'output', reason: 'emptied_by_normalize', count: 2, column: 'Código', sheet: 'Resultado' });
+    expect(text).toContain('El posprocesamiento dejó 2 celdas vacías');
+    expect(text).toContain('columna “Código” de la hoja “Resultado”');
+    expect(text).toContain('Revisá las reglas de esa columna en Salidas');
+    expect(text).not.toContain('archivo de origen');
+  });
 });

@@ -90,6 +90,10 @@ def describe_issue(issue: Issue, labels: Mapping[str, str] | None = None) -> str
     """Descripción en español de un issue agregado."""
     labels = labels or {}
     p = issue.params
+    if issue.code.value == "INVALID_VALUES" and p.get("phase") == "output" and p.get("reason") == "emptied_by_normalize":
+        empty = _plural(issue.count, "celda vacía", "celdas vacías")
+        return (f"El posprocesamiento dejó {empty} en la columna «{issue.column or ''}» "
+                f"de la hoja «{p.get('sheet', '')}». Revisá las reglas de esa columna en Salidas.")
     where = ""
     if issue.input_id:
         where = f" «{labels.get(issue.input_id, issue.input_id)}»"

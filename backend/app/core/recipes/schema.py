@@ -194,11 +194,18 @@ class FilterStep(_Step):
 
 
 class JoinKey(_M):
-    """Par de columnas de cruce (ADR-0016 §1). `compare` solo se usa para comparar."""
+    """Par de columnas de cruce. La limpieza puede conservarse también en el resultado."""
 
     left: Col
     right: Col
     compare: list[Normalizer] | None = Field(default=None, min_length=1, max_length=10)
+    apply_to_result: bool = False
+
+    @model_validator(mode="after")
+    def _result_requires_cleaning(self) -> JoinKey:
+        if self.apply_to_result and not self.compare:
+            raise ValueError("Para aplicar la limpieza al resultado, elegí al menos una limpieza de la clave.")
+        return self
 
     @model_serializer(mode="plain")
     def _ser(self) -> Any:
@@ -207,6 +214,8 @@ class JoinKey(_M):
         d: dict[str, Any] = {"left": self.left, "right": self.right}
         if self.compare:
             d["compare"] = [n.to_json() for n in self.compare]
+            if self.apply_to_result:
+                d["apply_to_result"] = True
         return d
 
 
@@ -386,6 +395,7 @@ class OutputColumn(_M):
     source: Col
     header: str = Field(min_length=1, max_length=100, pattern=NO_CTRL)
     number_format: NumberFormat | None = None
+    normalize: list[Normalizer] = Field(default_factory=list)
 
 
 class OutputSheet(_M):

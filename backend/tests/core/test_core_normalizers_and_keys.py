@@ -111,6 +111,50 @@ def test_pair_join_with_compare_keeps_original_values(tmp_path, run):
     assert unm and unm[0].count == 1
 
 
+def test_pair_join_applies_cleaning_to_result_and_downstream_without_changing_sources(tmp_path, run):
+    on = [{"left": "operacion_id", "right": "nro_operacion",
+           "compare": [{"fn": "remove_chars", "chars": "-"}], "apply_to_result": True}]
+    data, files = _pair_setup(tmp_path,
+                             [["00-001", 1, "q-q"], ["00-002", 2, "q-q"], ["---", 3, "q-q"]],
+                             [["000-01", "W-EB", 1]], on, rcols=["nro_operacion", "canal"])
+    original_bytes = {k: p.read_bytes() for k, p in files.items()}
+    data["steps"].append({"id": "post", "op": "select", "input": "cru", "columns": ["operacion_id", "nro_operacion", "canal", "z"]})
+    data["outputs"]["sheets"][0].update(dataset="post", columns=[
+        {"source": c, "header": c} for c in ["operacion_id", "nro_operacion", "canal", "z"]])
+    data["outputs"]["sheets"].append({"dataset": "ventas", "sheet_name": "Originales",
+                                    "columns": [{"source": "operacion_id", "header": "original"}]})
+    recipe = core.load_recipe(data)
+    assert recipe.model_dump(mode="json")["steps"][0]["on"] == on
+    res, out = run(data, files)
+    assert _rows(out) == [["00001", "00001", "W-EB", "q-q"],
+                          ["00002", "Sin dato", "Sin dato", "q-q"],
+                          ["Sin dato", "Sin dato", "Sin dato", "q-q"]]
+    assert res.metrics.joins[0].matched == 1
+    assert res.metrics.joins[0].null_key_rows == 1
+    assert find(res.issues, "INVALID_VALUES", reason="emptied_by_normalize")[0].count == 1
+    wb = load_workbook(out / "report.xlsx")
+    assert [r[0].value for r in list(wb["Originales"].rows)[1:]] == ["00-001", "00-002", "---"]
+    assert wb["Salida"]["A2"].data_type == "s"
+    wb.close()
+    assert {k: p.read_bytes() for k, p in files.items()} == original_bytes
+
+
+def test_pair_join_result_applies_non_idempotent_rule_only_once(tmp_path, run):
+    on = [{"left": "operacion_id", "right": "nro_operacion",
+           "compare": [{"fn": "replace", "find": "A", "with": "AA"}], "apply_to_result": True}]
+    data, files = _pair_setup(tmp_path, [["A-1", 1, "q"]], [["A-1", "WEB", 1]], on)
+    res, out = run(data, files)
+    assert _rows(out) == [["AA-1", 1, "WEB"]]
+    assert res.metrics.joins[0].matched == 1
+
+
+def test_result_cleaning_requires_rules(tmp_path):
+    data, _ = _pair_setup(tmp_path, [], [], [{"left": "operacion_id", "right": "nro_operacion", "apply_to_result": True}])
+    errors = _errors(data)
+    assert len(errors) == 1 and errors[0]["path"] == "steps.0.on.0"
+    assert "al menos una limpieza" in errors[0]["message_es"]
+
+
 def test_pair_join_duplicates_are_measured_on_compared_key(tmp_path, run):
     on = [{"left": "operacion_id", "right": "nro_operacion", "compare": [{"fn": "remove_chars", "chars": "-"}]}]
     # "A-1" y "A1" son distintas en crudo, pero iguales ya comparadas: duplicado en la derecha.

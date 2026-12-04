@@ -1,6 +1,8 @@
-import type { NumberFormat, OutputSheetDef } from '../../api/recipeDefinition';
+import { useLayoutEffect, useState } from 'react';
+import type { NumberFormat, OutputColumnDef, OutputSheetDef } from '../../api/recipeDefinition';
 import { ItemButtons, RadioGroup, SelectField, TextField, useEditorCtx, CheckList } from './fields';
-import { availableDatasets, schemaMap } from './model';
+import { availableDatasets, schemaMap, type ColInfo } from './model';
+import { CleaningEditor } from './CleaningEditor';
 
 const FORMATS: { value: NumberFormat; label: string }[] = [
   { value: '#,##0.00', label: 'Importe con miles y 2 decimales (1.234,50)' },
@@ -12,6 +14,58 @@ const FORMATS: { value: NumberFormat; label: string }[] = [
   { value: '@', label: 'Texto' },
 ];
 
+function OutputColumn({ ix, cx, total, cols }: { ix: number; cx: number; total: number; cols: ColInfo[] }) {
+  const { def, change, focusRequest, readOnly } = useEditorCtx();
+  const [open, setOpen] = useState(false);
+  const sh = def.outputs.sheets[ix]!;
+  const c = sh.columns[cx]!;
+  const p = `outputs.sheets.${ix}.columns.${cx}`;
+  const type = cols.find((col) => col.name === c.source)?.type;
+  const set = (fn: (col: OutputColumnDef) => void) => change((d) => fn(d.outputs.sheets[ix]!.columns[cx]!));
+  useLayoutEffect(() => {
+    if (focusRequest?.path.startsWith(`${p}.normalize`)) setOpen(true);
+  }, [focusRequest, p]);
+  const move = (dir: -1 | 1) => change((d) => {
+    const list = d.outputs.sheets[ix]!.columns;
+    [list[cx], list[cx + dir]] = [list[cx + dir]!, list[cx]!];
+  });
+  return (
+    <li data-testid={`ocol-${ix}-${cx}`}>
+      <TextField path={`${p}.header`} label={`Título en el reporte de «${cols.find((k) => k.name === c.source)?.label ?? c.source}»`} required value={c.header}
+        onChange={(v) => set((col) => { col.header = v; })} />
+      <SelectField path={`${p}.number_format`} label="Formato" value={c.number_format} placeholder="Sin formato especial" options={FORMATS}
+        onChange={(v) => set((col) => { if (v) col.number_format = v as NumberFormat; else delete col.number_format; })} />
+      {(type === 'string' || !!c.normalize?.length) && (
+        <>
+          <button type="button" className="btn small" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+            Posprocesar celdas<span className="visually-hidden"> de «{c.header}»</span>
+            {!!c.normalize?.length && <span> ({c.normalize.length})</span>}
+          </button>
+          {open && (
+            <div className="subpanel">
+              <CleaningEditor legend={`Posprocesamiento de «${c.header}»`} path={`${p}.normalize`} value={c.normalize}
+                hint={`Se aplica solo a las celdas de esta columna en la hoja «${sh.sheet_name || 'sin nombre'}», después de los cruces y cálculos. Podés configurar otras reglas para las demás columnas.`}
+                onChange={(v) => set((col) => { if (v) col.normalize = v; else delete col.normalize; })} />
+              {!!c.normalize?.length && <button type="button" className="btn small" disabled={readOnly}
+                onClick={() => set((col) => { delete col.normalize; })}>Quitar posprocesamiento<span className="visually-hidden"> de «{c.header}»</span></button>}
+            </div>
+          )}
+        </>
+      )}
+      {type && type !== 'string' && !c.normalize?.length && <p className="hint">Las limpiezas de texto se ofrecen para columnas de texto o identificadores.</p>}
+      <ItemButtons name={c.header || c.source} index={cx} total={total} noun="la columna " onUp={() => move(-1)} onDown={() => move(1)}
+        onRemove={() => change((d) => {
+          const sheet = d.outputs.sheets[ix]!;
+          sheet.columns.splice(cx, 1);
+          if (sheet.sort_by) {
+            sheet.sort_by = sheet.sort_by.filter((x) => x !== c.source);
+            if (!sheet.sort_by.length) delete sheet.sort_by;
+          }
+        })} />
+    </li>
+  );
+}
+
 function Sheet({ ix, total }: { ix: number; total: number }) {
   const { def, change } = useEditorCtx();
   const sh = def.outputs.sheets[ix] as OutputSheetDef;
@@ -21,7 +75,6 @@ function Sheet({ ix, total }: { ix: number; total: number }) {
   const cols = sh.dataset ? schemaMap(def).get(sh.dataset) ?? [] : [];
   const unused = cols.filter((c) => !sh.columns.some((x) => x.source === c.name));
   const mvSheet = (dir: -1 | 1) => change((d) => { const l = d.outputs.sheets; [l[ix], l[ix + dir]] = [l[ix + dir]!, l[ix]!]; });
-  const mvCol = (cx: number, dir: -1 | 1) => set((s) => { [s.columns[cx], s.columns[cx + dir]] = [s.columns[cx + dir]!, s.columns[cx]!]; });
   return (
     <section className="card source" data-testid={`sheet-${ix}`} aria-label={`Hoja ${ix + 1}`}>
       <div className="source-head">
@@ -34,18 +87,10 @@ function Sheet({ ix, total }: { ix: number; total: number }) {
       <SelectField path={`${p}.dataset`} label="Datos de" required value={sh.dataset} options={ds}
         onChange={(v) => set((s) => { s.dataset = v; s.columns = []; delete s.sort_by; })} />
       <h4>Columnas (en este orden)</h4>
+      <p className="hint">Elegí «Posprocesar celdas» en las columnas de texto que quieras modificar en el resultado final. Las columnas sin reglas conservan sus valores.</p>
       {sh.columns.length === 0 && <p>Todavía no agregaste columnas a esta hoja.</p>}
       <ol className="steps">
-        {sh.columns.map((c, cx) => (
-          <li key={c.source} data-testid={`ocol-${ix}-${cx}`}>
-            <TextField path={`${p}.columns.${cx}.header`} label={`Título en el reporte de «${cols.find((k) => k.name === c.source)?.label ?? c.source}»`} required value={c.header}
-              onChange={(v) => set((s) => { s.columns[cx]!.header = v; })} />
-            <SelectField path={`${p}.columns.${cx}.number_format`} label="Formato" value={c.number_format} placeholder="Sin formato especial" options={FORMATS}
-              onChange={(v) => set((s) => { if (v) s.columns[cx]!.number_format = v as NumberFormat; else delete s.columns[cx]!.number_format; })} />
-            <ItemButtons name={c.header || c.source} index={cx} total={sh.columns.length} noun="la columna " onUp={() => mvCol(cx, -1)} onDown={() => mvCol(cx, 1)}
-              onRemove={() => set((s) => { const gone = s.columns[cx]!.source; s.columns.splice(cx, 1); if (s.sort_by) { s.sort_by = s.sort_by.filter((x) => x !== gone); if (!s.sort_by.length) delete s.sort_by; } })} />
-          </li>
-        ))}
+        {sh.columns.map((c, cx) => <OutputColumn key={c.source} ix={ix} cx={cx} total={sh.columns.length} cols={cols} />)}
       </ol>
       {sh.dataset && (
         <SelectField path={`${p}.columns`} label="Agregar columna" value={undefined} options={unused.map((c) => ({ value: c.name, label: c.label }))}

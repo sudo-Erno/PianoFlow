@@ -147,10 +147,11 @@ test.describe.serial('Claves por par de columnas y limpieza de valores (ADR-0016
     await right.selectOption({ label: 'Nro Documento (texto)' });
 
     // Limpiar solo para comparar: Quitar caracteres «- .»; vista previa
-    await key.getByRole('button', { name: /Limpiar solo para comparar/ }).click();
+    await key.getByRole('button', { name: /Limpiar las claves del cruce/ }).click();
     const ed = key.locator('fieldset.cleaning');
     await ed.getByRole('button', { name: 'Agregar: Quitar caracteres' }).click();
     await ed.getByLabel(/^Caracteres a quitar/).fill('- .');
+    await key.getByRole('checkbox', { name: 'Aplicar también la limpieza al resultado' }).uncheck();
     await ed.getByLabel('Probá con un ejemplo').fill('99-12345678-9');
     await expect(ed.getByTestId('cleaning-preview')).toContainText('“99-12345678-9” → Después: “99123456789”');
     for (const q of ['how', 'cardinality', 'unmatched', 'duplicate'] as const) await answer(f, q);
